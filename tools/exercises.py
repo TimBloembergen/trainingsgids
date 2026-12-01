@@ -86,22 +86,18 @@ ex(id="flat-press", aria="Flat dumbbell press liggend op een vlakke bank",
         (1.0, 0, "drukken · 1 s", 1.0)])
 
 # id "cs-row" is kept so the logbook history and the sheet row stay linked;
-# the exercise itself is now a tripod row (one hand on the incline bench).
-tri_common = dict(hip=(84, 95), torso=-34,
-                  legn={"ankle": (62, 156), "bend": -1, "foot": 0},
-                  legf={"ankle": (108, 156), "bend": -1, "foot": 0},
-                  armf={"hand": (138, 90), "bend": 1})
-ex(id="cs-row", aria="Tripod row: één hand op de schuine bank, de andere roeit met de elleboog wijd",
-   caption="Hand op de bank, elleboog wijd naar achteren", tempo="1 s trekken · 1 s knijpen · 2 s zakken",
-   scene=bench_incline(176, 225, -12, back_len=54, seat_len=26), hl=["upperback", "delts", "lats"],
-   order=["@scene", "thigh_f", "shin_f", "foot_f", "ua_f", "fa_f", "torso", "head",
-          "thigh_n", "shin_n", "foot_n", "ua_n", "fa_n", "db_n"],
+# the slot is now a lying triceps extension (skull crusher) on the flat bench.
+ex(id="cs-row", aria="Liggende triceps extension op een vlakke bank: alleen de ellebogen buigen, dumbbells naast het hoofd",
+   caption="Bovenarmen stil, alleen de ellebogen buigen", tempo="2 s zakken · 1 s strekken",
+   scene=bench_flat(46, 168), hl=["triceps"],
    keys=[
-       dict(**tri_common, armn={"ang": (92, 90), "k": 1.0}, dbn={}),
-       dict(**tri_common, armn={"ang": (190, 93), "k": 0.82}, dbn={}),
+       dict(hip=(135, 119), torso=180, **flat_legs, armn={"ang": (-100, -100)}, armf={"ang": (-100, -100)},
+            dbn={}, dbf={}),
+       dict(hip=(135, 119), torso=180, **flat_legs, armn={"ang": (-104, -188)}, armf={"ang": (-104, -188)},
+            dbn={}, dbf={}),
    ],
-   seq=[(1.0, 1, "trekken · 1 s", 1.0), (1.0, None, "knijpen", 1.0), (2.0, 0, "zakken · 2 s", 0.45),
-        (0.3, None, "onder", 0.2)])
+   seq=[(0.3, None, "boven", 0.5), (2.0, 1, "zakken · 2 s", 0.5), (0.3, None, "onder", 0.7),
+        (1.0, 0, "strekken · 1 s", 1.0)])
 
 
 # --- front-view helpers ---
