@@ -2217,13 +2217,11 @@
         }
         sheetBody.scrollTop = 0;
     }
-    // after the last exercise is done, "Einde workout" stops the training and syncs
+    // during a training, the last exercise always offers "Einde workout" (also after skipping one)
     function updateSheetEnd() {
         if (!shown) { return; }
-        var items = dayViews[shown.tab].items, last = items[items.length - 1].box;
-        var date = session && session.tab === shown.tab ? session.date : today();
-        var show = !!(session && session.tab === shown.tab) && shown.i === items.length - 1 &&
-            doneSets(entryOn(last.dataset.ex, date)) >= required(last);
+        var items = dayViews[shown.tab].items;
+        var show = !!(session && session.tab === shown.tab) && shown.i === items.length - 1;
         document.getElementById("sheet-end").hidden = !show;
         document.getElementById("sheet-next").hidden = show;
         document.getElementById("sheet-next-name").hidden = show;
@@ -2342,7 +2340,7 @@
         }
     }
     document.getElementById("session-finish").addEventListener("click", function () { finishSession(null, true); });
-    document.getElementById("sheet-end").addEventListener("click", function () { finishSession(shown ? shown.tab : null, false); });
+    document.getElementById("sheet-end").addEventListener("click", function () { finishSession(shown ? shown.tab : null, true); });
     document.getElementById("summary-close").addEventListener("click", function () {
         document.getElementById("summary").hidden = true;
     });
