@@ -13,6 +13,12 @@
  * per set) in the tab "App-logboek", so a new install of the guide can get
  * its logbook back (action "restore"). An iOS Shortcut can post the daily
  * step count. Every request needs the secret code from the script properties.
+ *
+ * The guide is leading for the exercises too: each request carries its plan
+ * (the exercises per day, in the order of the sheet's # column, with name,
+ * muscles, bench, sets x reps and rest). The script keeps that order and
+ * writes those five cells next to the # of each exercise row, so a changed
+ * exercise in the guide needs no new version of this script.
  */
 
 var TRAINING_SHEET = 'Trainingsschema & Logboek';
@@ -24,6 +30,8 @@ var MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'ok
 var DAY_HEADERS = ['Ma (kg)', 'Di (kg)', 'Wo (kg)', 'Do (kg)', 'Vr (kg)', 'Za (kg)', 'Zo (kg)'];
 
 // Exercise ids per training day, in the order of the sheet's # column.
+// The guide sends its own plan with every request (see loadPlan_); this is
+// only the starting point until it has done so once.
 var DAYS = [
   ['incline-press', 'one-arm-row', 'flat-press', 'cs-row', 'lateral-raise', 'incline-curl'],
   ['bulgarian', 'goblet', 'rdl', 'calf', 'situp'],
@@ -57,6 +65,7 @@ function setup() {
 function startOpnieuwInWeek1() {
   var ss = SpreadsheetApp.getActive();
   var props = PropertiesService.getScriptProperties();
+  loadPlan_(props, null);
   var weeks = [1, 2];
 
   var tSheet = sheet_(ss, TRAINING_SHEET);
@@ -105,6 +114,7 @@ function doPost(e) {
       return json_({ ok: false, error: 'Ongeldige code' });
     }
     var ss = SpreadsheetApp.getActive();
+    loadPlan_(props, body.plan);
     if (body.action === 'steps') {
       return json_(steps_(ss, props, body));
     }
@@ -444,6 +454,7 @@ function sync_(ss, props, body) {
     syncTraining_(sheet_(ss, TRAINING_SHEET), entries, anchor, out);
     syncWeights_(sheet_(ss, WEIGHT_SHEET), weights, notes, anchor, out);
   }
+  if (validPlan_(body.plan)) { syncInfo_(sheet_(ss, TRAINING_SHEET), body.plan, out); }
   saveLog_(ss, entries, weights, notes);
   SpreadsheetApp.flush();
   out.anchor = anchor;
@@ -581,4 +592,48 @@ function restore_(ss, props) {
     return { date: k[0], id: k[1], sets: log.sets[key] };
   });
   return { ok: true, entries: entries, weights: log.weights, notes: log.notes, fromWeeks: fromWeeks };
+}
+
+// ---------- the guide's plan: exercise order and the info cells ----------
+var INFO_FIELDS = ['name', 'muscles', 'bench', 'sets', 'rest'];  // the 5 cells right of the # column
+
+function validPlan_(plan) {
+  return Array.isArray(plan) && plan.length === PLANNED.length && plan.every(function (day) {
+    return Array.isArray(day) && day.length > 0 && day.every(function (e) {
+      return e && typeof e.id === 'string' && /^[a-z0-9-]+$/.test(e.id);
+    });
+  });
+}
+
+/** Uses the plan the guide sent (and remembers its order), else the last one it sent. */
+function loadPlan_(props, plan) {
+  if (validPlan_(plan)) {
+    var ids = plan.map(function (day) { return day.map(function (e) { return e.id; }); });
+    if (JSON.stringify(ids) !== props.getProperty('PLAN')) { props.setProperty('PLAN', JSON.stringify(ids)); }
+    DAYS = ids;
+    return;
+  }
+  var saved = props.getProperty('PLAN');
+  if (saved) { DAYS = JSON.parse(saved); }
+}
+
+/** Writes name, muscles, bench, sets x reps and rest next to the # of each exercise row. */
+function syncInfo_(sheet, plan, out) {
+  var values = sheet.getDataRange().getDisplayValues();
+  var lay = trainingLayout_(values);
+  var firstWeek = Math.min.apply(null, Object.keys(lay.weeks).map(function (w) { return lay.weeks[w].kg; }));
+  if (!(firstWeek > 2 + INFO_FIELDS.length)) { return; }  // the Week columns must start after the info cells
+  out.info = 0;
+  plan.forEach(function (day) {
+    day.forEach(function (e) {
+      var row = lay.rows[e.id];
+      if (!row) { return; }
+      INFO_FIELDS.forEach(function (f, i) {
+        var col = 3 + i, text = String(e[f] === undefined ? '' : e[f]).trim();
+        if (!text || values[row - 1][col - 1] === text) { return; }
+        sheet.getRange(row, col).setNumberFormat('@').setValue(text);
+        out.info++;
+      });
+    });
+  });
 }

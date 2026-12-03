@@ -26,6 +26,8 @@ The animations are plain SVG with CSS keyframes, without JavaScript, so the page
 
 The guide keeps a per-set logbook in the browser (localStorage). The logbook is leading: it is written into the Week columns of the training tab in Google Sheets, which is the only copy outside the browser.
 
+**Exercises:** the guide is leading. Every sync sends its plan (the exercises per day in the order of the sheet's # column, with name, muscles, bench, sets x reps and rest); the script keeps that order and writes those five cells next to the # of each row. Changing or replacing an exercise in the guide therefore needs no new version of the script, and text typed into those five cells is overwritten by the next sync.
+
 **Weeks:** each training goes to the Week column of its calendar week (Monday to Sunday). A training done up to 3 days after its planned day that already falls in the next week (Sunday's Day 4 on Monday) still counts for the previous week, as long as that week has no training of the exercise yet. Per exercise and week the latest training wins.
 
 **Sync:** `tools/apps-script/Code.gs` runs as an Apps Script web app inside the Google Sheet. Run `setup()` once to create the code, deploy it as a web app (execute as me, access anyone) and enter the URL and code in the guide under Instellingen > Sync instellen. The guide then syncs when an exercise is finished, or with the Sync button. The URL and code are stored only in the browser, never in this repo.

@@ -2428,6 +2428,23 @@
         w.forEach(function (cb) { cb(ok, msg); });
     }
     // cb(ok, message) runs after the sync that includes the current logbook
+    // the exercises per day (order of the sheet's # column) with the info the sync writes next to them
+    function plan() {
+        return ["dag1", "dag2", "dag3", "dag4"].map(function (day) {
+            return Array.prototype.map.call(document.querySelectorAll("#" + day + " .log"), function (b) {
+                var d = b.dataset, bench = b.closest(".exercise-card").querySelector(".badge.bench");
+                var sets = d.optional === "1" ? (d.sets - 1) + "–" + d.sets : d.sets;
+                return {
+                    id: d.ex,
+                    name: d.name,
+                    muscles: d.muscles || "",
+                    bench: bench ? bench.textContent.replace(/^Bench:\s*/, "").trim() : "",
+                    sets: sets + " x " + (d.min === d.max ? d.min : d.min + "–" + d.max) + (d.side === "1" ? " (per kant)" : ""),
+                    rest: (d.rest === d.restMax ? d.rest : d.rest + "–" + d.restMax) + "s"
+                };
+            });
+        });
+    }
     function syncNow(quiet, cb) {
         if (cb) { syncWaiters.push(cb); }
         if (!configured()) {
@@ -2442,7 +2459,7 @@
         fetch(sync.url, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ token: sync.token, entries: payload(), weights: body.weights, notes: body.notes })
+            body: JSON.stringify({ token: sync.token, entries: payload(), weights: body.weights, notes: body.notes, plan: plan() })
         }).then(function (r) { return r.json(); }).then(function (res) {
             if (!res.ok) { throw new Error(res.error || "Onbekende fout"); }
             sync.last = Date.now();
@@ -2454,7 +2471,10 @@
                 renderOverview();
                 renderWeek();
             }
-            var msg = res.changed ? res.changed + " cel" + (res.changed === 1 ? "" : "len") + " bijgewerkt (week " + res.weeks.join(", ") + ")" : "sheet was al bij";
+            var parts = [];
+            if (res.changed) { parts.push(res.changed + " cel" + (res.changed === 1 ? "" : "len") + " bijgewerkt (week " + res.weeks.join(", ") + ")"); }
+            if (res.info) { parts.push(res.info + " oefeninginfo-cel" + (res.info === 1 ? "" : "len") + " bijgewerkt"); }
+            var msg = parts.length ? parts.join(", ") : "sheet was al bij";
             if (res.skipped && res.skipped.length) { msg += ". Niet in de sheet: " + res.skipped.join(", "); }
             status("✓ Gesynct: " + msg + ".", "ok");
             result = [true, "Gesynct naar je sheet: " + msg + "."];
@@ -2513,7 +2533,7 @@
         fetch(sync.url, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ token: sync.token, action: "restore" })
+            body: JSON.stringify({ token: sync.token, action: "restore", plan: plan() })
         }).then(function (r) { return r.json(); }).then(function (res) {
             if (!res.ok) { throw new Error(res.error || "Onbekende fout"); }
             if (!res.entries) { throw new Error("het script in je sheet is te oud: plak de nieuwe Code.gs en implementeer een nieuwe versie"); }
