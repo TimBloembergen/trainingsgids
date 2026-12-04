@@ -162,7 +162,7 @@ ex(id="incline-curl", aria="Incline dumbbell curl op een bank van 55 graden",
 # ---------------- Day 2 ----------------
 ex(id="bulgarian", aria="Bulgarian split squat met de achterste voet op de bank",
    caption="Achterste voet op de bank, recht zakken", tempo="2 s zakken · 1 s omhoog",
-   scene=bench_flat(22, 92), hl=["quads", "glutes"],
+   scene=bench_flat(2, 74), hl=["quads", "glutes"],
    db_kind={"n": "side", "f": "side"},
    keys=[
        dict(hip=(116, 92), torso=-82,
