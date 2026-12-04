@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <meta name="tg-build" content="{{version}}">
     <meta name="theme-color" content="#18181b">
@@ -125,6 +125,8 @@
             margin: 0;
             padding: 0;
         }
+        /* no zooming by accident: double tap and pinch are off, the app is laid out for phone width */
+        html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--bg);
@@ -1925,6 +1927,15 @@
             window.scrollTo(0, 0);
         }
     });
+
+    // ---------- no zooming by accident ----------
+    // iOS ignores the viewport's maximum-scale for pinching, so block the pinch gesture itself
+    ["gesturestart", "gesturechange"].forEach(function (type) {
+        document.addEventListener(type, function (ev) { ev.preventDefault(); }, { passive: false });
+    });
+    document.addEventListener("touchmove", function (ev) {
+        if (ev.touches && ev.touches.length > 1) { ev.preventDefault(); }
+    }, { passive: false });
 
     // ---------- light / dark / auto ----------
     var THEME_KEY = "tg:theme";
