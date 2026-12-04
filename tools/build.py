@@ -10,7 +10,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from rig import build  # noqa: E402
+from rig import build, defs_svg  # noqa: E402
 from exercises import EXERCISES, BY_ID  # noqa: E402
 from training import rest_badge, log_block  # noqa: E402
 
@@ -43,6 +43,7 @@ def main():
     html = re.sub(r"\{\{rest:([a-z0-9-]+)\}\}", lambda m: rest_badge(m.group(1)), html)
     html = re.sub(r"\{\{log:([a-z0-9-]+)\}\}", lambda m: log_block(m.group(1), names[m.group(1)]), html)
     html = html.replace("/*{{keyframes}}*/", "\n".join(css_all))
+    html = html.replace("<!--{{figdefs}}-->", defs_svg())
     version = hashlib.sha1(html.encode()).hexdigest()[:8]
     html = html.replace("{{version}}", version)
     (ROOT / "index.html").write_text(html)
@@ -62,7 +63,7 @@ def main():
                 f'<!doctype html><meta charset="utf-8"><style>{style}'
                 '.row{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px}'
                 '.cell{background:var(--stage);border:1px solid var(--border);text-align:center}'
-                f'</style><body><div class="row">{cells}</div>')
+                f'</style><body>{defs_svg()}<div class="row">{cells}</div>')
         print("debug/*.html written")
 
 

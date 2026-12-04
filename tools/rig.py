@@ -85,10 +85,69 @@ def capsule(length, w0, w1, b0=0.0, b1=0.0, cls="skin"):
     return f'<path class="{cls}" d="{d}"/>'
 
 
+def _smooth(pts):
+    """Catmull-Rom through pts as cubic Bezier commands (without the initial M)."""
+    out = []
+    for i in range(len(pts) - 1):
+        p0 = pts[i - 1] if i > 0 else pts[i]
+        p1, p2 = pts[i], pts[i + 1]
+        p3 = pts[i + 2] if i + 2 < len(pts) else p2
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        out.append(f"C{f1(c1[0])},{f1(c1[1])} {f1(c2[0])},{f1(c2[1])} {f1(p2[0])},{f1(p2[1])}")
+    return " ".join(out)
+
+
+def profile(length, top, bottom, cls="skin"):
+    """Limb along +x with a muscle profile: top is the -y side, bottom the +y side,
+    each a list of (fraction along the limb, half width). Rounded at both joints."""
+    t = [(u * length, -h) for u, h in top]
+    b = [(u * length, h) for u, h in reversed(bottom)]
+    r1 = (top[-1][1] + bottom[-1][1]) / 2
+    r0 = (top[0][1] + bottom[0][1]) / 2
+    d = (f"M{f1(t[0][0])},{f1(t[0][1])} {_smooth(t)} "
+         f"A{f1(r1)},{f1(r1)} 0 0 1 {f1(b[0][0])},{f1(b[0][1])} {_smooth(b)} "
+         f"A{f1(r0)},{f1(r0)} 0 0 1 {f1(t[0][0])},{f1(t[0][1])}Z")
+    return f'<path class="{cls}" d="{d}"/>'
+
+
+def hem(length, w0, w1, cls):
+    """Sleeve or shorts leg: rounded at the joint, ending in a straight, slightly slanted hem."""
+    h0, h1 = w0 / 2, w1 / 2
+    d = (f"M0,{f1(-h0)} C{f1(length*.35)},{f1(-h0-0.3)} {f1(length*.7)},{f1(-h1-0.2)} {f1(length)},{f1(-h1)} "
+         f"L{f1(length+0.8)},{f1(h1)} C{f1(length*.7)},{f1(h1+0.2)} {f1(length*.35)},{f1(h0+0.3)} 0,{f1(h0)} "
+         f"A{f1(h0)},{f1(h0)} 0 0 1 0,{f1(-h0)}Z")
+    return f'<path class="{cls}" d="{d}"/>' + f'<path class="crease" d="M{f1(length-0.9)},{f1(-h1+0.6)} L{f1(length-0.2)},{f1(h1-0.6)}"/>'
+
+
+# limbs: -y is the front of a hanging limb (biceps, quads, shin), +y the back (triceps, hamstrings, calf)
+UA_SHAPE = profile(24, [(0, 5.4), (0.14, 6.1), (0.48, 5.0), (0.8, 4.0), (1, 3.6)],
+             [(0, 5.6), (0.32, 5.9), (0.66, 4.6), (1, 3.7)])
+UA_SLEEVE = hem(10.5, 12.8, 11.6, "shirt")
+FA_SHAPE = profile(22, [(0, 3.7), (0.24, 4.4), (0.62, 3.3), (1, 2.6)],
+             [(0, 3.6), (0.3, 3.8), (1, 2.5)])
+FIST = ('<path class="skin" d="M20.6,-3.4 C23.4,-4.5 27.1,-4.1 28,-1.4 C28.7,0.9 27.9,3.7 25,4 '
+        'C22.6,4.3 20.6,3.5 20.2,1.6 C19.9,-0.2 19.9,-2.6 20.6,-3.4Z"/>'
+        '<path class="crease" d="M24.6,-3.2 C25.4,-1.2 25.4,1.4 24.6,3.4"/>')
+THIGH_SHAPE = profile(35, [(0, 7.2), (0.3, 7.9), (0.66, 6.5), (1, 4.8)],
+                      [(0, 7.4), (0.36, 7.6), (0.72, 5.8), (1, 4.9)])
+SHORTS_LEG = hem(20, 16.4, 15, "shorts") + '<path class="trim" d="M1.5,-0.4 L20,-0.2"/>'
+THIGH_SHAPE += '<path class="crease" d="M21,-4.4 Q27,-2.4 31.6,-3.3"/>'
+SHIN_SHAPE = profile(34, [(0, 4.8), (0.16, 4.4), (0.6, 3.5), (1, 2.9)],
+                     [(0, 4.9), (0.22, 6.1), (0.5, 5.0), (0.84, 3.2), (1, 3.0)])
+SHIN_SHAPE += '<path class="crease" d="M4.5,4.2 Q10,2 16.5,3.6"/>'
+SHOE = ('<path class="shoe" d="M-4.6,-1.8 C-5.4,1 -4.9,2.8 -3.2,2.8 L13.4,2.8 C15.6,2.8 15.7,0.6 13,-0.4 '
+        'C9.4,-1.6 5.6,-3.6 1.6,-4.2 C-1.6,-4.6 -4,-3.8 -4.6,-1.8Z"/>'
+        '<path class="sole" d="M-5,2.4 L14.6,2.4 C15.9,2.4 16.1,4.9 14.3,4.9 L-3.4,4.9 C-5.4,4.9 -5.7,2.4 -5,2.4Z"/>'
+        '<path class="crease" d="M2.6,-3.6 L6.4,-1.8 M4.6,-3 L8.2,-1.2"/>')
+
 SHAPES = {
     "torso": (
-        '<path class="shirt" d="M-4,-8 C8,-10 24,-11 34,-10 C41,-9 44,-4 43,2 C42,8 37,11.5 31,11 '
-        'C24,10.5 18,8 13,8 C6,8.5 0,10 -4,6 C-7,2 -7,-5 -4,-8Z"/>'
+        '<path class="shirt" d="M-4,-8 C6,-10.4 18,-10.2 28,-10.6 C37,-11.2 43.4,-7.4 43.4,-1.2 '
+        'C43.4,4.8 40.4,10.6 33.4,11.8 C27.8,12.6 22.6,9.4 16.6,8.6 C8.6,8.4 1.4,10.2 -3.6,6.6 '
+        'C-7.2,3 -7.2,-5 -4,-8Z"/>'
+        '<path class="crease" d="M33,4.5 C30,9 26,10 22,9.2"/>'
+        '<path class="trim" d="M12.5,0.6 C20,0.2 26,-0.4 32,-1.4"/>'
         '<path class="shorts" d="M-4,-8.5 C2,-10 8,-9.6 12,-9.6 L12,8.2 C6,8.5 0,10 -4,6 C-7.5,2 -7.5,-5 -4,-8.5Z"/>'
     ),
     "head": (
@@ -98,13 +157,19 @@ SHAPES = {
         '<path class="hair" d="M13,-9.4 C17,-9.6 21,-6.6 22,-1 C22.3,2 21.6,4 20.6,5.6 C19.6,3.6 18,1 15,-0.5 '
         'C11,-2 8,-4 5,-5.6 C7,-8.6 10,-9.5 13,-9.4Z"/>'
         '<ellipse class="feat" cx="12.5" cy="-2" rx="2.4" ry="1.8"/>'
-        '<circle fill="#1f2937" cx="16.6" cy="5.4" r="0.9"/>'
+        '<path class="crease" d="M13.5,-1.1 Q12.6,-2.8 11.5,-1.5"/>'
+        '<ellipse class="eye" cx="16.4" cy="5.7" rx="0.85" ry="1.25"/>'
+        '<circle class="iris" cx="16.4" cy="6.25" r="0.62"/>'
+        '<path class="lid" d="M17.25,4.6 Q17.6,5.8 17.2,6.95"/>'
+        '<path class="brow" d="M18.7,4.1 Q19.3,5.6 18.9,7.2"/>'
+        '<circle class="iris" cx="12.9" cy="8.7" r="0.32"/>'
+        '<path class="lip" d="M10.6,6.6 Q10.15,7.5 10.45,8.25"/>'
     ),
-    "thigh": capsule(35, 14, 9.5, 1.2, 0.8) + capsule(19, 15.5, 13.5, 0.4, 0.4, "shorts"),
-    "shin": capsule(34, 9.5, 6, 0, 1.8),
-    "foot": '<path class="shoe" d="M-4.5,-2 C-5.5,3 -3.5,4.2 0,4.2 L13,4.2 C15.5,4.2 15.5,1 12,0 C8,-1.8 4,-4 0,-4 C-3,-4 -4.5,-3.2 -4.5,-2Z"/>',
-    "ua": capsule(24, 9.5, 7.5, 0.8, 1.0) + capsule(9, 11, 10, 0.3, 0.3, "shirt"),
-    "fa": capsule(22, 7.5, 5.5, 0.6, 0.3) + '<circle class="skin" cx="22.5" cy="0" r="3.7"/>',
+    "thigh": THIGH_SHAPE + SHORTS_LEG,
+    "shin": SHIN_SHAPE,
+    "foot": SHOE,
+    "ua": UA_SHAPE + UA_SLEEVE,
+    "fa": FA_SHAPE + FIST,
     # front view
     "torsoF": (
         '<path class="shirt" d="M-3,-11 C6,-11 12,-10.5 15,-10 C22,-11 28,-13 34,-14.5 C38.5,-15 41,-12 41,-5 '
@@ -116,18 +181,26 @@ SHAPES = {
         + '<ellipse class="feat" cx="12" cy="-8" rx="2.2" ry="1.6"/><ellipse class="feat" cx="12" cy="8" rx="2.2" ry="1.6"/>'
         '<ellipse class="skin" cx="13" cy="0" rx="9.5" ry="7.6"/>'
         '<path class="hair" d="M13,-7.7 C19,-8.2 23,-4 23,0 C23,4 19,8.2 13,7.7 C17,4 17.5,-4 13,-7.7Z"/>'
-        '<circle fill="#1f2937" cx="13.2" cy="-3" r="0.9"/><circle fill="#1f2937" cx="13.2" cy="3" r="0.9"/>'
-        '<path d="M8.3,-2 Q7.4,0 8.3,2" fill="none" stroke="#9a5b3f" stroke-width="0.8" stroke-linecap="round"/>'
+        '<ellipse class="eye" cx="13.2" cy="-3" rx="0.85" ry="1.35"/><ellipse class="eye" cx="13.2" cy="3" rx="0.85" ry="1.35"/>'
+        '<circle class="iris" cx="13.15" cy="-3" r="0.68"/><circle class="iris" cx="13.15" cy="3" r="0.68"/>'
+        '<path class="brow" d="M15.3,-1.4 Q15.9,-3 15.4,-4.8 M15.3,1.4 Q15.9,3 15.4,4.8"/>'
+        '<path class="crease" d="M11.4,-0.7 Q10.2,0 11.4,0.7"/>'
+        '<path class="lip" d="M8.3,-2 Q7.4,0 8.3,2"/>'
     ),
     "headTop": (
         capsule(5, 8, 7)
         + '<ellipse class="skin" cx="9" cy="0" rx="8" ry="7.6"/>'
         '<path class="hair" d="M4,-6 C10,-9 18,-8 18,0 C18,8 10,9 4,6 C7,3 7,-3 4,-6Z"/>'
     ),
-    "footF": '<ellipse class="shoe" cx="3" cy="0" rx="4.5" ry="5.5"/>',
+    "footF": ('<ellipse class="shoe" cx="2.6" cy="0" rx="4.2" ry="5.3"/>'
+              '<rect class="sole" x="5.2" y="-5.3" width="2.4" height="10.6" rx="1.1"/>'
+              '<path class="crease" d="M0.4,-1.6 L1.6,0 L0.4,1.6"/>'),
 }
-SHAPES["thighF"] = capsule(35, 13, 9, 0.6, 0.6) + capsule(17, 14.5, 12.5, 0.3, 0.3, "shorts")
-SHAPES["shinF"] = capsule(34, 8.5, 6, 0.8, 0.8)
+SHAPES["thighF"] = (profile(35, [(0, 6.6), (0.3, 7.2), (0.7, 5.8), (1, 4.4)], [(0, 6.6), (0.3, 7.0), (0.7, 5.6), (1, 4.4)])
+                    + hem(16, 14.8, 13.8, "shorts"))
+SHAPES["torsoF"] += ('<path class="skin" d="M41.2,-3.4 L37.4,0 L41.2,3.4Z"/>'
+                     '<path class="crease" d="M31.5,-9.5 Q28.6,-5 30,-0.6 M31.5,9.5 Q28.6,5 30,0.6 M24,0 L14,0"/>')
+SHAPES["shinF"] = profile(34, [(0, 4.3), (0.25, 5.0), (0.6, 3.8), (1, 2.9)], [(0, 4.3), (0.25, 5.2), (0.6, 3.9), (1, 2.9)])
 
 
 def dumbbell(kind, size=1.0):
@@ -138,10 +211,17 @@ def dumbbell(kind, size=1.0):
         return (f'<polygon class="db" points="{hexagon(7.5*s)}"/>'
                 f'<polygon class="db-hi" points="{hexagon(4.2*s)}"/>'
                 f'<circle class="db-bar" r="{f1(1.8*s)}"/>')
-    # handle axis in the picture plane, along local x
-    return (f'<rect class="db-bar" x="{f1(-7*s)}" y="{f1(-1.7*s)}" width="{f1(14*s)}" height="{f1(3.4*s)}" rx="1"/>'
-            f'<rect class="db" x="{f1(-13.5*s)}" y="{f1(-7.5*s)}" width="{f1(6.5*s)}" height="{f1(15*s)}" rx="1.5"/>'
-            f'<rect class="db" x="{f1(7*s)}" y="{f1(-7.5*s)}" width="{f1(6.5*s)}" height="{f1(15*s)}" rx="1.5"/>')
+    # handle axis in the picture plane, along local x: grip, collars, a big and a small plate per side
+    def r(x, y, w, h, cls, rx=1.2):
+        return f'<rect class="{cls}" x="{f1(x*s)}" y="{f1(y*s)}" width="{f1(w*s)}" height="{f1(h*s)}" rx="{f1(rx*s)}"/>'
+    out = r(-7, -1.7, 14, 3.4, "db-bar", 1)
+    out += "".join(f'<line class="db-grip" x1="{f1(x*s)}" y1="{f1(-1.7*s)}" x2="{f1(x*s)}" y2="{f1(1.7*s)}"/>'
+                   for x in (-4, -2, 0, 2, 4))
+    for sg in (-1, 1):
+        out += r(sg * 7.2 - (1.4 if sg < 0 else 0), -2.6, 1.4, 5.2, "db-bar", 0.5)     # collar
+        out += r(sg * 8.6 - (4.4 if sg < 0 else 0), -7.6, 4.4, 15.2, "db", 1.6)       # big plate
+        out += r(sg * 13 - (2.4 if sg < 0 else 0), -5.6, 2.4, 11.2, "db", 1.2)        # small plate
+    return out
 
 
 HIGHLIGHTS = {
@@ -167,16 +247,53 @@ HIGHLIGHTS = {
 def pad(p0, a, length, th=7):
     n_y = math.cos(rad(a))  # y of local +y axis
     y0 = 0 if n_y > 0 else -th
-    return (f'<rect class="pad" x="0" y="{y0}" width="{f1(length)}" height="{th}" rx="3" '
-            f'transform="translate({f1(p0[0])} {f1(p0[1])}) rotate({f1(a)})"/>')
+    base_y = y0 + th - 2 if n_y > 0 else y0
+    return (f'<g transform="translate({f1(p0[0])} {f1(p0[1])}) rotate({f1(a)})">'
+            f'<rect class="pad" x="0" y="{y0}" width="{f1(length)}" height="{th}" rx="3"/>'
+            f'<rect class="pad-base" x="1.5" y="{f1(base_y)}" width="{f1(length - 3)}" height="2" rx="1"/></g>')
 
 
 def line(*pts, cls="frame"):
-    return f'<polyline class="{cls}" points="{" ".join(f"{f1(x)},{f1(y)}" for x, y in pts)}"/>'
+    pts_s = " ".join(f"{f1(x)},{f1(y)}" for x, y in pts)
+    out = f'<polyline class="{cls}" points="{pts_s}"/>'
+    if cls == "frame":  # metal tube: a thin light line along the middle
+        out += f'<polyline class="frame-hi" points="{pts_s}"/>'
+    return out
 
 
 def floor():
-    return f'<line class="floor" x1="6" y1="{FLOOR}" x2="234" y2="{FLOOR}"/>'
+    return (f'<rect class="ground" x="6" y="{FLOOR}" width="228" height="{H - FLOOR}"/>'
+            f'<line class="floor" x1="6" y1="{FLOOR}" x2="234" y2="{FLOOR}"/>')
+
+
+def _stop(offset, var, mix=None):
+    """A gradient stop in a CSS colour variable, optionally mixed with black or white
+    (browsers without color-mix fall back to the plain colour)."""
+    base = f"stop-color:var({var})"
+    if mix:
+        pct, other = mix
+        base += f";stop-color:color-mix(in srgb,var({var}) {pct}%,{other})"
+    return f'<stop offset="{offset}" style="{base}"/>'
+
+
+def defs_svg():
+    """Gradients shared by every figure on the page. Each runs across a shape's local y,
+    so a limb looks round whichever way it points."""
+    grads = []
+    for name, var in (("skin", "--skin"), ("skin-far", "--skin-far"), ("shirt", "--shirt"),
+                      ("shirt-far", "--shirt-far"), ("shorts", "--shorts"), ("shorts-far", "--shorts-far"),
+                      ("shoe", "--shoe"), ("db", "--db"), ("hair", "--hair")):
+        grads.append(f'<linearGradient id="g-{name}" x1="0" y1="0" x2="0" y2="1">'
+                     + _stop(0, var, (74, "#000")) + _stop(0.3, var, (80, "#fff"))
+                     + _stop(0.6, var) + _stop(1, var, (66, "#000")) + '</linearGradient>')
+    grads.append('<linearGradient id="g-pad" x1="0" y1="0" x2="0" y2="1">'
+                 + _stop(0, "--pad", (72, "#fff")) + _stop(0.35, "--pad") + _stop(1, "--pad", (70, "#000"))
+                 + '</linearGradient>')
+    grads.append('<linearGradient id="g-ground" x1="0" y1="0" x2="0" y2="1">'
+                 '<stop offset="0" style="stop-color:var(--floor);stop-opacity:.35"/>'
+                 '<stop offset="1" style="stop-color:var(--floor);stop-opacity:0"/></linearGradient>')
+    return ('<svg class="fig-defs" width="0" height="0" aria-hidden="true" focusable="false" '
+            'style="position:absolute;width:0;height:0;overflow:hidden"><defs>' + "".join(grads) + '</defs></svg>')
 
 
 def bench_flat(x0, x1, top=PAD_TOP):
@@ -206,7 +323,8 @@ def bench_incline(hx, back_a, seat_a, back_len=56, seat_len=30, top=PAD_TOP):
 def bench_end(cx, top=PAD_TOP, w=24):
     b = FLOOR - 2
     return (line((cx, top + 6), (cx, b)) + line((cx - 15, b), (cx + 15, b))
-            + f'<rect class="pad" x="{f1(cx - w/2)}" y="{f1(top)}" width="{w}" height="8" rx="3"/>')
+            + f'<rect class="pad" x="{f1(cx - w/2)}" y="{f1(top)}" width="{w}" height="8" rx="3"/>'
+            + f'<rect class="pad-base" x="{f1(cx - w/2 + 1.5)}" y="{f1(top + 6)}" width="{f1(w - 3)}" height="2" rx="1"/>')
 
 
 # ---------- side-view solver ----------
