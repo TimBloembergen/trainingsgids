@@ -695,21 +695,28 @@
             animation-iteration-count: infinite;
             animation-fill-mode: both;
         }
-        .fig .skin { fill: var(--skin); }
-        .fig .shirt { fill: var(--shirt); }
-        .fig .shorts { fill: var(--shorts); }
-        .fig .far .skin { fill: var(--skin-far); }
-        .fig .far .shirt { fill: var(--shirt-far); }
-        .fig .far .shorts { fill: var(--shorts-far); }
-        .fig .shoe { fill: var(--shoe); }
+        /* round-looking limbs: gradients from the hidden .fig-defs svg, plain colour as fallback */
+        .fig .skin { fill: var(--skin); fill: url(#g-skin) var(--skin); }
+        .fig .shirt { fill: var(--shirt); fill: url(#g-shirt) var(--shirt); }
+        .fig .shorts { fill: var(--shorts); fill: url(#g-shorts) var(--shorts); }
+        .fig .far .skin { fill: var(--skin-far); fill: url(#g-skin-far) var(--skin-far); }
+        .fig .far .shirt { fill: var(--shirt-far); fill: url(#g-shirt-far) var(--shirt-far); }
+        .fig .far .shorts { fill: var(--shorts-far); fill: url(#g-shorts-far) var(--shorts-far); }
+        .fig .shoe { fill: var(--shoe); fill: url(#g-shoe) var(--shoe); }
+        .fig .ground { fill: url(#g-ground) transparent; }
         .fig .hair { fill: var(--hair); }
         .fig .skin, .fig .shirt, .fig .shorts, .fig .shoe { stroke: var(--line); stroke-width: 0.6; }
         .fig .feat { fill: #b97a57; }
-        .fig .pad { fill: var(--pad); }
+        .fig .sole { fill: var(--sole, #e5e7eb); stroke: var(--line); stroke-width: 0.5; }
+        .fig .crease { fill: none; stroke: var(--line); stroke-width: 0.5; stroke-linecap: round; opacity: 0.55; }
+        .fig .pad { fill: var(--pad); fill: url(#g-pad) var(--pad); }
         .fig .frame { stroke: var(--frame); stroke-width: 3; stroke-linecap: round; fill: none; }
+        .fig .frame-hi { stroke: #fff; stroke-opacity: 0.45; stroke-width: 0.9; stroke-linecap: round; fill: none; }
+        .fig .pad-base { fill: #000; fill-opacity: 0.35; }
+        .fig .db-grip { stroke: #000; stroke-opacity: 0.35; stroke-width: 0.5; }
         .fig .floor { stroke: var(--floor); stroke-width: 2; }
         .fig .wall { fill: var(--border); }
-        .fig .db { fill: var(--db); stroke: #1f2937; stroke-width: 0.6; }
+        .fig .db { fill: var(--db); fill: url(#g-db) var(--db); stroke: #1f2937; stroke-width: 0.6; }
         .fig .db-hi { fill: var(--db-hi); }
         .fig .db-bar { fill: #6b7280; }
         .fig .hl ellipse { fill: var(--hl); }
@@ -1015,6 +1022,7 @@
     </style>
 </head>
 <body>
+<!--{{figdefs}}-->
 
 <!-- Page state: the pages are CSS radios; JavaScript adds the logbook, rest timer and sheet sync. -->
 <input type="radio" class="tab-radio" id="tab0" name="tab-group" aria-label="Rustdag">
