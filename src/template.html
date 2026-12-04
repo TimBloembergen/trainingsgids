@@ -704,11 +704,18 @@
         .fig .far .shorts { fill: var(--shorts-far); fill: url(#g-shorts-far) var(--shorts-far); }
         .fig .shoe { fill: var(--shoe); fill: url(#g-shoe) var(--shoe); }
         .fig .ground { fill: url(#g-ground) transparent; }
-        .fig .hair { fill: var(--hair); }
+        .fig .hair { fill: var(--hair); fill: url(#g-hair) var(--hair); }
+        .fig .eye { fill: #fff; }
+        .fig .iris { fill: #2b2118; }
+        .fig .lid { fill: none; stroke: #6b4230; stroke-width: 0.45; stroke-linecap: round; }
+        .fig .brow { fill: none; stroke: var(--hair); stroke-width: 0.85; stroke-linecap: round; }
+        .fig .lip { fill: none; stroke: #a0583f; stroke-width: 0.7; stroke-linecap: round; }
         .fig .skin, .fig .shirt, .fig .shorts, .fig .shoe { stroke: var(--line); stroke-width: 0.6; }
         .fig .feat { fill: #b97a57; }
         .fig .sole { fill: var(--sole, #e5e7eb); stroke: var(--line); stroke-width: 0.5; }
         .fig .crease { fill: none; stroke: var(--line); stroke-width: 0.5; stroke-linecap: round; opacity: 0.55; }
+        .fig .trim { fill: none; stroke: var(--accent); stroke-width: 0.9; stroke-linecap: round; opacity: 0.85; }
+        .fig .far .trim { opacity: 0.5; }
         .fig .pad { fill: var(--pad); fill: url(#g-pad) var(--pad); }
         .fig .frame { stroke: var(--frame); stroke-width: 3; stroke-linecap: round; fill: none; }
         .fig .frame-hi { stroke: #fff; stroke-opacity: 0.45; stroke-width: 0.9; stroke-linecap: round; fill: none; }

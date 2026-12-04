@@ -111,10 +111,19 @@ def profile(length, top, bottom, cls="skin"):
     return f'<path class="{cls}" d="{d}"/>'
 
 
+def hem(length, w0, w1, cls):
+    """Sleeve or shorts leg: rounded at the joint, ending in a straight, slightly slanted hem."""
+    h0, h1 = w0 / 2, w1 / 2
+    d = (f"M0,{f1(-h0)} C{f1(length*.35)},{f1(-h0-0.3)} {f1(length*.7)},{f1(-h1-0.2)} {f1(length)},{f1(-h1)} "
+         f"L{f1(length+0.8)},{f1(h1)} C{f1(length*.7)},{f1(h1+0.2)} {f1(length*.35)},{f1(h0+0.3)} 0,{f1(h0)} "
+         f"A{f1(h0)},{f1(h0)} 0 0 1 0,{f1(-h0)}Z")
+    return f'<path class="{cls}" d="{d}"/>' + f'<path class="crease" d="M{f1(length-0.9)},{f1(-h1+0.6)} L{f1(length-0.2)},{f1(h1-0.6)}"/>'
+
+
 # limbs: -y is the front of a hanging limb (biceps, quads, shin), +y the back (triceps, hamstrings, calf)
 UA_SHAPE = profile(24, [(0, 5.4), (0.14, 6.1), (0.48, 5.0), (0.8, 4.0), (1, 3.6)],
              [(0, 5.6), (0.32, 5.9), (0.66, 4.6), (1, 3.7)])
-UA_SLEEVE = profile(9.5, [(0, 6.4), (1, 5.9)], [(0, 6.4), (1, 6.0)], "shirt")
+UA_SLEEVE = hem(10.5, 12.8, 11.6, "shirt")
 FA_SHAPE = profile(22, [(0, 3.7), (0.24, 4.4), (0.62, 3.3), (1, 2.6)],
              [(0, 3.6), (0.3, 3.8), (1, 2.5)])
 FIST = ('<path class="skin" d="M20.6,-3.4 C23.4,-4.5 27.1,-4.1 28,-1.4 C28.7,0.9 27.9,3.7 25,4 '
@@ -122,9 +131,11 @@ FIST = ('<path class="skin" d="M20.6,-3.4 C23.4,-4.5 27.1,-4.1 28,-1.4 C28.7,0.9
         '<path class="crease" d="M24.6,-3.2 C25.4,-1.2 25.4,1.4 24.6,3.4"/>')
 THIGH_SHAPE = profile(35, [(0, 7.2), (0.3, 7.9), (0.66, 6.5), (1, 4.8)],
                       [(0, 7.4), (0.36, 7.6), (0.72, 5.8), (1, 4.9)])
-SHORTS_LEG = profile(19, [(0, 8.2), (1, 7.5)], [(0, 8.2), (1, 7.5)], "shorts")
+SHORTS_LEG = hem(20, 16.4, 15, "shorts") + '<path class="trim" d="M1.5,-0.4 L20,-0.2"/>'
+THIGH_SHAPE += '<path class="crease" d="M21,-4.4 Q27,-2.4 31.6,-3.3"/>'
 SHIN_SHAPE = profile(34, [(0, 4.8), (0.16, 4.4), (0.6, 3.5), (1, 2.9)],
                      [(0, 4.9), (0.22, 6.1), (0.5, 5.0), (0.84, 3.2), (1, 3.0)])
+SHIN_SHAPE += '<path class="crease" d="M4.5,4.2 Q10,2 16.5,3.6"/>'
 SHOE = ('<path class="shoe" d="M-4.6,-1.8 C-5.4,1 -4.9,2.8 -3.2,2.8 L13.4,2.8 C15.6,2.8 15.7,0.6 13,-0.4 '
         'C9.4,-1.6 5.6,-3.6 1.6,-4.2 C-1.6,-4.6 -4,-3.8 -4.6,-1.8Z"/>'
         '<path class="sole" d="M-5,2.4 L14.6,2.4 C15.9,2.4 16.1,4.9 14.3,4.9 L-3.4,4.9 C-5.4,4.9 -5.7,2.4 -5,2.4Z"/>'
@@ -136,6 +147,7 @@ SHAPES = {
         'C43.4,4.8 40.4,10.6 33.4,11.8 C27.8,12.6 22.6,9.4 16.6,8.6 C8.6,8.4 1.4,10.2 -3.6,6.6 '
         'C-7.2,3 -7.2,-5 -4,-8Z"/>'
         '<path class="crease" d="M33,4.5 C30,9 26,10 22,9.2"/>'
+        '<path class="trim" d="M12.5,0.6 C20,0.2 26,-0.4 32,-1.4"/>'
         '<path class="shorts" d="M-4,-8.5 C2,-10 8,-9.6 12,-9.6 L12,8.2 C6,8.5 0,10 -4,6 C-7.5,2 -7.5,-5 -4,-8.5Z"/>'
     ),
     "head": (
@@ -145,7 +157,13 @@ SHAPES = {
         '<path class="hair" d="M13,-9.4 C17,-9.6 21,-6.6 22,-1 C22.3,2 21.6,4 20.6,5.6 C19.6,3.6 18,1 15,-0.5 '
         'C11,-2 8,-4 5,-5.6 C7,-8.6 10,-9.5 13,-9.4Z"/>'
         '<ellipse class="feat" cx="12.5" cy="-2" rx="2.4" ry="1.8"/>'
-        '<circle fill="#1f2937" cx="16.6" cy="5.4" r="0.9"/>'
+        '<path class="crease" d="M13.5,-1.1 Q12.6,-2.8 11.5,-1.5"/>'
+        '<ellipse class="eye" cx="16.4" cy="5.7" rx="0.85" ry="1.25"/>'
+        '<circle class="iris" cx="16.4" cy="6.25" r="0.62"/>'
+        '<path class="lid" d="M17.25,4.6 Q17.6,5.8 17.2,6.95"/>'
+        '<path class="brow" d="M18.7,4.1 Q19.3,5.6 18.9,7.2"/>'
+        '<circle class="iris" cx="12.9" cy="8.7" r="0.32"/>'
+        '<path class="lip" d="M10.6,6.6 Q10.15,7.5 10.45,8.25"/>'
     ),
     "thigh": THIGH_SHAPE + SHORTS_LEG,
     "shin": SHIN_SHAPE,
@@ -163,18 +181,25 @@ SHAPES = {
         + '<ellipse class="feat" cx="12" cy="-8" rx="2.2" ry="1.6"/><ellipse class="feat" cx="12" cy="8" rx="2.2" ry="1.6"/>'
         '<ellipse class="skin" cx="13" cy="0" rx="9.5" ry="7.6"/>'
         '<path class="hair" d="M13,-7.7 C19,-8.2 23,-4 23,0 C23,4 19,8.2 13,7.7 C17,4 17.5,-4 13,-7.7Z"/>'
-        '<circle fill="#1f2937" cx="13.2" cy="-3" r="0.9"/><circle fill="#1f2937" cx="13.2" cy="3" r="0.9"/>'
-        '<path d="M8.3,-2 Q7.4,0 8.3,2" fill="none" stroke="#9a5b3f" stroke-width="0.8" stroke-linecap="round"/>'
+        '<ellipse class="eye" cx="13.2" cy="-3" rx="0.85" ry="1.35"/><ellipse class="eye" cx="13.2" cy="3" rx="0.85" ry="1.35"/>'
+        '<circle class="iris" cx="13.15" cy="-3" r="0.68"/><circle class="iris" cx="13.15" cy="3" r="0.68"/>'
+        '<path class="brow" d="M15.3,-1.4 Q15.9,-3 15.4,-4.8 M15.3,1.4 Q15.9,3 15.4,4.8"/>'
+        '<path class="crease" d="M11.4,-0.7 Q10.2,0 11.4,0.7"/>'
+        '<path class="lip" d="M8.3,-2 Q7.4,0 8.3,2"/>'
     ),
     "headTop": (
         capsule(5, 8, 7)
         + '<ellipse class="skin" cx="9" cy="0" rx="8" ry="7.6"/>'
         '<path class="hair" d="M4,-6 C10,-9 18,-8 18,0 C18,8 10,9 4,6 C7,3 7,-3 4,-6Z"/>'
     ),
-    "footF": '<ellipse class="shoe" cx="3" cy="0" rx="4.5" ry="5.5"/>',
+    "footF": ('<ellipse class="shoe" cx="2.6" cy="0" rx="4.2" ry="5.3"/>'
+              '<rect class="sole" x="5.2" y="-5.3" width="2.4" height="10.6" rx="1.1"/>'
+              '<path class="crease" d="M0.4,-1.6 L1.6,0 L0.4,1.6"/>'),
 }
 SHAPES["thighF"] = (profile(35, [(0, 6.6), (0.3, 7.2), (0.7, 5.8), (1, 4.4)], [(0, 6.6), (0.3, 7.0), (0.7, 5.6), (1, 4.4)])
-                    + profile(17, [(0, 7.4), (1, 6.8)], [(0, 7.4), (1, 6.8)], "shorts"))
+                    + hem(16, 14.8, 13.8, "shorts"))
+SHAPES["torsoF"] += ('<path class="skin" d="M41.2,-3.4 L37.4,0 L41.2,3.4Z"/>'
+                     '<path class="crease" d="M31.5,-9.5 Q28.6,-5 30,-0.6 M31.5,9.5 Q28.6,5 30,0.6 M24,0 L14,0"/>')
 SHAPES["shinF"] = profile(34, [(0, 4.3), (0.25, 5.0), (0.6, 3.8), (1, 2.9)], [(0, 4.3), (0.25, 5.2), (0.6, 3.9), (1, 2.9)])
 
 
@@ -257,7 +282,7 @@ def defs_svg():
     grads = []
     for name, var in (("skin", "--skin"), ("skin-far", "--skin-far"), ("shirt", "--shirt"),
                       ("shirt-far", "--shirt-far"), ("shorts", "--shorts"), ("shorts-far", "--shorts-far"),
-                      ("shoe", "--shoe"), ("db", "--db")):
+                      ("shoe", "--shoe"), ("db", "--db"), ("hair", "--hair")):
         grads.append(f'<linearGradient id="g-{name}" x1="0" y1="0" x2="0" y2="1">'
                      + _stop(0, var, (74, "#000")) + _stop(0.3, var, (80, "#fff"))
                      + _stop(0.6, var) + _stop(1, var, (66, "#000")) + '</linearGradient>')
