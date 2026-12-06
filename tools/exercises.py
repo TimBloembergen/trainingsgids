@@ -438,24 +438,21 @@ ex(id="glute-bridge", aria="Glute bridge op de grond met de hielen op de bank en
         (0.3, None, "onder", 0.2)])
 
 
-# 4. Step-up onto the flat bench, one dumbbell in each hand.
-def step_key(hip, torso, far_ankle):
-    return dict(hip=hip, torso=torso,
-                legn={"ankle": (152, 124), "bend": -1, "foot": 0},
-                legf={"ankle": far_ankle, "bend": -1, "foot": 0},
-                armn=hang(), armf=hang(), dbn={"mode": "abs"}, dbf={"mode": "abs"})
+# 4. Seated calf raise: sitting on the end of the bench, a dumbbell on the knees, heels up.
+def seated_calf_key(foot, db_y):
+    return dict(hip=(98, 121), torso=-84,
+                legn={"ball": (150, 160), "bend": -1, "foot": foot},
+                legf={"ball": (147, 160), "bend": -1, "foot": foot},
+                armn={"hand": (127, db_y), "bend": 1}, armf={"hand": (124, db_y), "bend": 1},
+                dbn={"mode": "abs"})
 
 
-ex(id="step-up", aria="Step-up op de vlakke bank met een dumbbell in elke hand",
-   caption="Vanuit je hiel omhoog stappen", tempo="1 s omhoog · 2 s gecontroleerd terug",
-   scene=bench_flat(134, 218), hl=["quads", "glutes"], db_kind={"n": "side", "f": "side"},
-   keys=[
-       step_key((122, 98), -76, (106, 156)),
-       step_key((138, 78), -82, (128, 116)),
-       step_key((150, 64), -88, (147, 124)),
-   ],
-   seq=[(0.3, None, "onder", 0.4), (0.6, 1, "omhoog · 1 s", 1.0), (0.4, 2, "omhoog · 1 s", 0.9),
-        (0.4, None, "boven", 0.5), (0.9, 1, "terug · 2 s", 0.6), (1.1, 0, "terug · 2 s", 0.5)])
+ex(id="seated-calf", aria="Zittende calf raise op het uiteinde van de bank met een dumbbell op de knieën",
+   caption="Dumbbell op de knieën, hakken omhoog", tempo="1 s omhoog · 1 s vast · 2 s zakken",
+   scene=bench_flat(30, 110), hl=["calves"], db_size=1.1,
+   keys=[seated_calf_key(0, 112.5), seated_calf_key(38, 108)],
+   seq=[(1.0, 1, "hakken omhoog · 1 s", 1.0), (1.0, None, "vasthouden", 1.0), (2.0, 0, "zakken · 2 s", 0.5),
+        (0.3, None, "onder", 0.3)])
 
 
 # 5. Dead bug: lying on the floor, arms reach overhead with the dumbbell while one leg stretches out.
