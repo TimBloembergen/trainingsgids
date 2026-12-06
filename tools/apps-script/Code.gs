@@ -36,7 +36,7 @@ var DAYS = [
   ['incline-press', 'one-arm-row', 'flat-press', 'cs-row', 'lateral-raise', 'incline-curl'],
   ['bulgarian', 'goblet', 'rdl', 'calf', 'situp'],
   ['shoulder-press', 'pullover', 'incline-fly', 'rear-delt', 'tricep-ext', 'hammer'],
-  ['front-squat', 'sumo-squat', 'glute-bridge', 'step-up', 'dead-bug']
+  ['front-squat', 'sumo-squat', 'glute-bridge', 'seated-calf', 'dead-bug']
 ];
 // Planned weekday per training day (0 = Monday): Tue, Thu, Fri, Sun.
 var PLANNED = [1, 3, 4, 6];

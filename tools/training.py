@@ -33,7 +33,7 @@ TRAINING = {
     "front-squat": dict(sets=3, reps=(8, 10), rest=(120, 120), since="2026-12-06", muscles="Quadriceps, billen & core"),
     "sumo-squat": dict(sets=3, reps=(10, 12), rest=(90, 90), since="2026-12-06", muscles="Billen, binnenkant dijen & quadriceps"),
     "glute-bridge": dict(sets=3, reps=(12, 15), rest=(90, 90), muscles="Glutes (Grote bilspier) & hamstrings"),
-    "step-up": dict(sets=3, reps=(10, 10), rest=(90, 90), side=True, since="2026-12-06", muscles="Quadriceps & billen"),
+    "seated-calf": dict(sets=3, reps=(15, 20), rest=(60, 60), since="2026-12-06", muscles="Kuiten (diepe kuitspier)"),
     "dead-bug": dict(sets=3, reps=(8, 8), rest=(60, 60), side=True, since="2026-12-06", muscles="Core (diepe buikspieren)"),
 }
 
