@@ -30,11 +30,11 @@ TRAINING = {
     "tricep-ext": dict(sets=3, reps=(10, 12), rest=(60, 90), muscles="Triceps"),
     "hammer": dict(sets=3, optional=True, reps=(10, 12), rest=(60, 60), muscles="Biceps & onderarmen"),
     # Day 4: Lower B
-    "rdl-heavy": dict(sets=3, reps=(8, 10), rest=(120, 120), muscles="Hamstrings & billen"),
-    "reverse-lunge": dict(sets=3, reps=(10, 10), rest=(90, 90), side=True, muscles="Billen & quadriceps"),
+    "front-squat": dict(sets=3, reps=(8, 10), rest=(120, 120), since="2026-12-06", muscles="Quadriceps, billen & core"),
+    "sumo-squat": dict(sets=3, reps=(10, 12), rest=(90, 90), since="2026-12-06", muscles="Billen, binnenkant dijen & quadriceps"),
     "glute-bridge": dict(sets=3, reps=(12, 15), rest=(90, 90), muscles="Glutes (Grote bilspier) & hamstrings"),
-    "single-calf": dict(sets=3, reps=(12, 15), rest=(60, 60), side=True, muscles="Kuiten"),
-    "russian-twist": dict(sets=3, reps=(15, 20), rest=(60, 60), muscles="Schuine buikspieren & core"),
+    "step-up": dict(sets=3, reps=(10, 10), rest=(90, 90), side=True, since="2026-12-06", muscles="Quadriceps & billen"),
+    "dead-bug": dict(sets=3, reps=(8, 8), rest=(60, 60), side=True, since="2026-12-06", muscles="Core (diepe buikspieren)"),
 }
 
 
