@@ -12,7 +12,7 @@ Each seq step: (seconds, target key or None to hold, label, effort 0..1).
 The sequence always returns to key 0.
 """
 import math
-from rig import (FLOOR, PAD_TOP, UA, FA, THIGH, SHIN, add, vec, rot, angle, dist, seg2,
+from rig import (FLOOR, PAD_TOP, UA, FA, THIGH, SHIN, add, vec, rot, angle, dist, seg2, ik,
                  bench_flat, bench_incline, bench_end, line, pad, f1)
 
 EXERCISES = []
@@ -374,27 +374,54 @@ ex(id="hammer", aria="Staande hammer curl met de duimen omhoog",
         (0.3, None, "onder", 0.2)])
 
 # ---------------- Day 4 ----------------
-rdl("rdl-heavy", "Zwaardere Romanian deadlift: heupen naar achteren met rechte rug",
-    "Zwaardere RDL, focus op hamstrings", 1.2)
-
-
-def lunge_key(hip, torso, ball, foot):
-    return dict(hip=hip, torso=torso,
-                legn={"ankle": (128, 156), "bend": -1, "foot": 0},
-                legf={"ball": ball, "bend": -1, "foot": foot},
-                armn=hang(), armf=hang(), dbn={"mode": "abs"}, dbf={"mode": "abs"})
-
-
-ex(id="reverse-lunge", aria="Reverse lunge: grote stap naar achteren en zakken",
-   caption="Grote pas achterwaarts zetten", tempo="2 s stap en zakken · 1 s terug",
-   hl=["glutes", "quads"], db_kind={"n": "side", "f": "side"},
+# 1. Front squat: two dumbbells resting on the front of the shoulders, elbows high.
+fs_legs = {"legn": {"ankle": (114, 156), "bend": -1, "foot": 0},
+           "legf": {"ankle": (111, 156), "bend": -1, "foot": 0}}
+fs_arms = {"armn": {"jel": (-3, 17), "jhand": (3, 7)}, "armf": {"jel": (-3, 17), "jhand": (3, 7)},
+           "dbn": {"mode": "torso", "ang": 90, "shift": 0}, "dbf": {"mode": "torso", "ang": 90, "shift": 0}}
+ex(id="front-squat", aria="Dumbbell front squat: twee dumbbells op de schouders, ellebogen hoog, diep zakken",
+   caption="Dumbbells op de schouders, ellebogen hoog", tempo="2 s zakken · 1 s omhoog",
+   hl=["quads", "glutes"], db_kind={"n": "side", "f": "side"},
    keys=[
-       lunge_key((124, 88), -88, (139, 160), 0),
-       lunge_key((114, 100), -84, (96, 146), 25),
-       lunge_key((100, 118), -80, (64, 160), 50),
+       dict(hip=(110, 88), torso=-89, **fs_legs, **fs_arms),
+       dict(hip=(92, 126), torso=-68, **fs_legs, **fs_arms),
    ],
-   seq=[(0.4, None, "staan", 0.3), (0.7, 1, "stap terug", 0.4), (1.3, 2, "zakken", 0.55),
-        (0.3, None, "onder", 0.7), (0.6, 1, "terug duwen · 1 s", 1.0), (0.5, 0, "terug duwen · 1 s", 0.9)])
+   seq=[(0.4, None, "boven", 0.3), (2.0, 1, "zakken · 2 s", 0.5), (0.4, None, "onder", 0.7),
+        (1.0, 0, "omhoog · 1 s", 1.0)])
+
+
+# 2. Sumo squat, seen from the front so the wide stance shows.
+def sumo_solver(p):
+    f = {}
+    cx, d = 120, p["d"]
+    hip_y = 89 + 27 * d
+    f["torsoF"] = (cx, hip_y, -90, 1, 1)
+    f["headF"] = (cx, hip_y - 40, -90, 1, 1)
+    for side, sg in (("l", -1), ("r", 1)):
+        hp = (cx + 7 * sg, hip_y + 2)
+        an = (cx + 25 * sg, 156)
+        a1, a2 = ik(hp, an, THIGH, SHIN, -sg)        # knees push out over the toes
+        kn = add(hp, vec(a1, THIGH))
+        f["thighF_" + side] = (hp[0], hp[1], a1, 1, 1)
+        f["shinF_" + side] = (kn[0], kn[1], a2, 1, 1)
+        f["footF_" + side] = (an[0], an[1], 90 - 22 * sg, 1, 1)
+        sh = (cx + 13 * sg, hip_y - 36)
+        hand = (cx + 2.2 * sg, hip_y + 12)
+        el = (cx + 15 * sg, hip_y - 13)
+        f["ua_" + side] = seg2(sh, el, UA)
+        f["fa_" + side] = seg2(el, hand, FA + 0.5)
+    f["db_n"] = (cx, hip_y + 13.5, 90, 1, 1)
+    return f
+
+
+ex(id="sumo-squat", aria="Dumbbell sumo squat van voren gezien: brede stand, tenen naar buiten, één dumbbell tussen de benen",
+   caption="Brede stand, knieën naar buiten (vooraanzicht)", tempo="2 s zakken · 1 s omhoog",
+   solver=sumo_solver, hl=["quadsF"], hl_all=True, db_kind={"n": "side"}, db_size=1.2,
+   order=["thighF_l", "shinF_l", "footF_l", "thighF_r", "shinF_r", "footF_r", "@scene",
+          "torsoF", "headF", "ua_l", "fa_l", "ua_r", "fa_r", "db_n"],
+   keys=[{"d": 0.0}, {"d": 1.0}],
+   seq=[(0.4, None, "boven", 0.3), (2.0, 1, "zakken · 2 s", 0.5), (0.4, None, "onder", 0.7),
+        (1.0, 0, "omhoog · 1 s", 1.0)])
 
 gb_arms = {"armn": {"jel": (-14, 16), "jhand": (-33, 12)}, "armf": {"jel": (-14, 16), "jhand": (-33, 12)},
            "dbn": {}}
@@ -410,47 +437,49 @@ ex(id="glute-bridge", aria="Glute bridge op de grond met de hielen op de bank en
    seq=[(1.0, 1, "omhoog · 1 s", 1.0), (1.0, None, "billen knijpen", 1.0), (2.0, 0, "zakken · 2 s", 0.45),
         (0.3, None, "onder", 0.2)])
 
-calf("single-calf", "Single-leg calf raise met één hand steun tegen de muur", "Eén been tegelijk op de tenen", True)
+
+# 4. Step-up onto the flat bench, one dumbbell in each hand.
+def step_key(hip, torso, far_ankle):
+    return dict(hip=hip, torso=torso,
+                legn={"ankle": (152, 124), "bend": -1, "foot": 0},
+                legf={"ankle": far_ankle, "bend": -1, "foot": 0},
+                armn=hang(), armf=hang(), dbn={"mode": "abs"}, dbf={"mode": "abs"})
 
 
-def twist_solver(p):
-    f = {}
-    cx = 120
-    s = math.sin(math.pi / 2 * p["tw"])
-    hip = (cx, 146)
-    neck = (cx + 8 * s, 104)
-    k = dist(hip, neck) / 40
-    sy = 1 - 0.3 * abs(s)
-    f["torsoF"] = (hip[0], hip[1], angle(hip, neck), k, sy)
-    f["headF"] = (neck[0], neck[1], -90 + 8 * s, 1, 1)
-    for side, sg in (("l", -1), ("r", 1)):
-        hp = (cx + 7 * sg, 148)
-        kn = (cx + 15 * sg, 121)
-        an = (cx + 18 * sg, 152)
-        f["thighF_" + side] = seg2(hp, kn, THIGH)
-        f["shinF_" + side] = seg2(kn, an, SHIN)
-        f["footF_" + side] = (an[0], an[1], 90, 1, 1)
-    u = ((neck[0] - hip[0]) / (40 * k), (neck[1] - hip[1]) / (40 * k))
-    w = (-u[1], u[0])
-    top = add(hip, u, 36 * k)
-    hand = (cx + 38 * s, 116 + 28 * s * s)
-    for side, sg in (("l", -1), ("r", 1)):
-        sh = add(top, w, 13 * sy * sg)
-        mid = ((sh[0] + hand[0]) / 2, (sh[1] + hand[1]) / 2)
-        el = add(mid, (sg * 9, 6))
-        f["ua_" + side] = seg2(sh, el, UA)
-        f["fa_" + side] = seg2(el, hand, FA)
-    f["db_n"] = (hand[0], hand[1] + 1, 0, 1, 1)
-    return f
+ex(id="step-up", aria="Step-up op de vlakke bank met een dumbbell in elke hand",
+   caption="Vanuit je hiel omhoog stappen", tempo="1 s omhoog · 2 s gecontroleerd terug",
+   scene=bench_flat(134, 218), hl=["quads", "glutes"], db_kind={"n": "side", "f": "side"},
+   keys=[
+       step_key((122, 98), -76, (106, 156)),
+       step_key((138, 78), -82, (128, 116)),
+       step_key((150, 64), -88, (147, 124)),
+   ],
+   seq=[(0.3, None, "onder", 0.4), (0.6, 1, "omhoog · 1 s", 1.0), (0.4, 2, "omhoog · 1 s", 0.9),
+        (0.4, None, "boven", 0.5), (0.9, 1, "terug · 2 s", 0.6), (1.1, 0, "terug · 2 s", 0.5)])
 
 
-ex(id="russian-twist", aria="Russian twist van voren gezien: romp draait van links naar rechts",
-   caption="Romp rustig van links naar rechts draaien (vooraanzicht)", tempo="rustig: ±1 s per kant",
-   solver=twist_solver, hl=["obliques"], db_kind={"n": "side"}, db_size=0.9,
-   order=["torsoF", "headF", "thighF_l", "shinF_l", "footF_l", "thighF_r", "shinF_r", "footF_r",
-          "ua_l", "fa_l", "ua_r", "fa_r", "db_n"],
-   keys=[{"tw": 0.0}, {"tw": -1.0}, {"tw": 1.0}],
-   seq=[(0.9, 1, "draai links", 1.0), (0.2, None, "draai links", 1.0), (1.8, 2, "draai rechts", 1.0),
-        (0.2, None, "draai rechts", 1.0), (0.9, 0, "midden", 0.8)])
+# 5. Dead bug: lying on the floor, arms reach overhead with the dumbbell while one leg stretches out.
+def bug_key(arm, near_leg, far_leg):
+    up = {"ang": (-90, -92)}
+    over = {"ang": (-160, -164)}
+    table = {"ang": (-88, 2), "foot": -84}
+    out = {"ang": (-14, -10), "foot": -78}
+    return dict(shoulder=(78, 150), torso=180, neck=0,
+                armn=up if arm == "up" else over, armf=up if arm == "up" else over, dbn={},
+                legn=table if near_leg == "in" else out, legf=table if far_leg == "in" else out)
+
+
+ex(id="dead-bug", aria="Dead bug met een dumbbell: op de rug, armen strekken naar achteren terwijl één been uitstrekt",
+   caption="Onderrug blijft op de vloer", tempo="2 s strekken · 2 s terug",
+   hl=["abs"], db_size=0.95,
+   order=["thigh_f", "shin_f", "foot_f", "torso", "head", "thigh_n", "shin_n", "foot_n",
+          "ua_f", "fa_f", "ua_n", "fa_n", "db_n"],
+   keys=[
+       bug_key("up", "in", "in"),
+       bug_key("over", "out", "in"),
+       bug_key("over", "in", "out"),
+   ],
+   seq=[(0.3, None, "start", 0.4), (2.0, 1, "strekken · 2 s", 1.0), (2.0, 0, "terug · 2 s", 0.6),
+        (2.0, 2, "andere kant · 2 s", 1.0), (2.0, 0, "terug · 2 s", 0.6)])
 
 BY_ID = {e["id"]: e for e in EXERCISES}
