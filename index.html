@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="dccbe4d0">
+    <meta name="tg-build" content="71f809ea">
     <meta name="theme-color" content="#18181b">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -266,9 +266,15 @@
         .wg-num strong { display: block; font-size: 2rem; }
         .wg-num span { font-size: 0.8rem; color: var(--text-muted); }
         .week-days { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; margin: 14px 0 6px; }
-        .week-days li { border: 1px solid var(--border); border-radius: 10px; padding: 6px 2px; font-size: 0.8rem; line-height: 1.3; }
-        .week-days li strong { display: block; font-size: 0.85rem; }
-        .week-days li.done { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); }
+        .week-days label {
+            display: block; border: 1px solid var(--border); border-radius: 10px; padding: 6px 2px;
+            font-size: 0.8rem; line-height: 1.3; cursor: pointer; -webkit-tap-highlight-color: transparent;
+        }
+        .week-days label:hover { background: var(--bg); }
+        .week-days label strong { display: block; font-size: 0.85rem; }
+        .week-days label.done { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); }
+        .week-days label.next { border-color: var(--primary); border-width: 2px; padding: 5px 1px; }
+        .week-card .rest-next { justify-self: stretch; text-align: left; }
         .week-steps { font-size: 0.88rem; color: var(--text-muted); }
         .week-steps:empty { display: none; }
 
@@ -512,16 +518,6 @@
         .summary-sync:empty { display: none; }
         .summary-sync.ok { color: var(--primary-dark); font-weight: 600; }
         .summary-sync.err { color: #dc2626; font-weight: 600; }
-        .rest-days { list-style: none; display: grid; gap: 8px; }
-        .rest-days label {
-            display: block;
-            padding: 10px 14px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            cursor: pointer;
-        }
-        .rest-days label:hover { background: var(--bg); }
-        .rest-days label.next { border-color: var(--primary); background: var(--primary-light); }
         .theme-switch {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -1388,6 +1384,7 @@
             <span id="rest-sub">Herstel hoort bij het schema: je spieren groeien tussen de trainingen door.</span>
         </div>
         <div class="card-plain week-card">
+            <p class="rest-next" id="rest-next"></p>
             <h3 class="mini-title">Deze week</h3>
             <div class="week-gauge">
                 <svg viewBox="0 0 200 112" aria-hidden="true">
@@ -1398,16 +1395,6 @@
             </div>
             <ul class="week-days" id="week-days"></ul>
             <p class="week-steps" id="week-steps"></p>
-        </div>
-        <div class="card-plain">
-            <p class="rest-next" id="rest-next"></p>
-            <h3 class="mini-title" id="rest-pick">Toch vandaag trainen?</h3>
-            <ul class="rest-days">
-                <li><label for="tab1" data-day="tab1">Dag 1 · Upper A <small>(dinsdag)</small></label></li>
-                <li><label for="tab2" data-day="tab2">Dag 2 · Lower A <small>(donderdag)</small></label></li>
-                <li><label for="tab3" data-day="tab3">Dag 3 · Upper B <small>(vrijdag)</small></label></li>
-                <li><label for="tab4" data-day="tab4">Dag 4 · Lower B <small>(zondag)</small></label></li>
-            </ul>
         </div>
     </section>
 
@@ -2146,7 +2133,7 @@
             </div>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie dccbe4d0 · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 71f809ea · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -2267,6 +2254,7 @@
     var SCHEDULE = { 2: "tab1", 4: "tab2", 5: "tab3", 0: "tab4" };
     var WEEKDAYS = ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"];
     var shownDay = null, autoTab = null;
+    var weekMark = null;  // today's or the next training, highlighted in the week chips (renderWeek)
     function applyDay() {
         var now = new Date(), wd = now.getDay();
         shownDay = today();
@@ -2284,21 +2272,18 @@
             var sub = l.querySelector(".ds-sub");
             sub.textContent = sub.getAttribute("data-default");
         });
-        Array.prototype.forEach.call(document.querySelectorAll(".rest-days label.next"), function (l) { l.classList.remove("next"); });
         var rest = !SCHEDULE[wd];
         document.getElementById("title-week").textContent = rest ? "Rustdag" : "Deze week";
         document.getElementById("rest-title").textContent = "Vandaag rustdag";
-        document.getElementById("rest-pick").textContent = rest ? "Toch vandaag trainen?" : "Training kiezen";
         if (!rest) {
             var todaySeg = document.querySelector('.day-switch label[for="' + tab + '"]');
             todaySeg.classList.add("is-today");
             todaySeg.querySelector(".ds-sub").textContent = "vandaag";
             var todayTitle = document.querySelector(".topbar .t" + tab.slice(3)).textContent;
             document.getElementById("rest-title").textContent = "Vandaag: " + todayTitle;
-            document.getElementById("rest-sub").textContent = "Hieronder je voortgang van deze week. Kies je training om te beginnen.";
+            document.getElementById("rest-sub").textContent = "Je voortgang van deze week. Tik op een dag om die training te openen.";
             document.getElementById("rest-next").textContent = "";
-            var todayItem = document.querySelector('.rest-days label[data-day="' + tab + '"]');
-            if (todayItem) { todayItem.classList.add("next"); }
+            weekMark = tab;
             return;
         }
         document.getElementById("rest-sub").textContent = "Herstel hoort bij het schema: je spieren groeien tussen de trainingen door.";
@@ -2309,8 +2294,7 @@
             var nextSeg = document.querySelector('.day-switch label[for="' + next + '"]');
             nextSeg.classList.add("is-next");
             nextSeg.querySelector(".ds-sub").textContent = when;
-            var restItem = document.querySelector('.rest-days label[data-day="' + next + '"]');
-            if (restItem) { restItem.classList.add("next"); }
+            weekMark = next;
             var title = document.querySelector(".topbar .t" + next.slice(3)).textContent;
             document.getElementById("rest-next").textContent = "Volgende training: " + when +
                 (n === 1 ? " (" + WEEKDAYS[(wd + n) % 7] + ")" : "") + " — " + title + ".";
@@ -2811,9 +2795,11 @@
                 return (data[id] || []).some(function (e) { return mondayOf(e.date) === mon && hasDone(e); });
             });
             if (trained) { count++; }
-            var li = el("li", trained ? "done" : "");
-            li.appendChild(el("strong", "", "Dag " + d[0].slice(3)));
-            li.appendChild(document.createTextNode(trained ? "✓ gedaan" : d[1]));
+            var li = el("li"), chip = el("label", (trained ? "done" : "") + (d[0] === weekMark ? " next" : ""));
+            chip.setAttribute("for", d[0]);
+            chip.appendChild(el("strong", "", "Dag " + d[0].slice(3)));
+            chip.appendChild(document.createTextNode(trained ? "✓ gedaan" : d[1]));
+            li.appendChild(chip);
             days.appendChild(li);
         });
         document.getElementById("week-count").textContent = count + "/4";
