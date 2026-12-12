@@ -161,7 +161,7 @@
         .topbar-title .t { display: none; }
         #tab0:checked ~ .topbar .t0, #tab1:checked ~ .topbar .t1, #tab2:checked ~ .topbar .t2, #tab3:checked ~ .topbar .t3,
         #tab4:checked ~ .topbar .t4, #tab5:checked ~ .topbar .t5, #tab6:checked ~ .topbar .t6,
-        #tab7:checked ~ .topbar .t7 { display: inline; }
+        #tab7:checked ~ .topbar .t7, #tab8:checked ~ .topbar .t8 { display: inline; }
         .topbar-brand { margin-left: auto; font-size: 0.78rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
 
         /* Bottom navigation, always visible */
@@ -204,7 +204,8 @@
         }
         #tab0:checked ~ .bottom-nav .bn-training, #tab1:checked ~ .bottom-nav .bn-training,
         #tab2:checked ~ .bottom-nav .bn-training, #tab3:checked ~ .bottom-nav .bn-training,
-        #tab4:checked ~ .bottom-nav .bn-training, #tab5:checked ~ .bottom-nav .bn-voeding,
+        #tab4:checked ~ .bottom-nav .bn-training, #tab8:checked ~ .bottom-nav .bn-training,
+        #tab5:checked ~ .bottom-nav .bn-voeding,
         #tab6:checked ~ .bottom-nav .bn-metingen, #tab7:checked ~ .bottom-nav .bn-instellingen {
             color: var(--accent);
         }
@@ -216,7 +217,7 @@
             top: calc(57px + env(safe-area-inset-top));
             z-index: 100;
             display: none;
-            grid-template-columns: minmax(0, 0.8fr) repeat(4, minmax(0, 1fr));
+            grid-template-columns: minmax(0, 0.8fr) repeat(4, minmax(0, 1fr)) minmax(0, 0.8fr);
             gap: 4px;
             margin: 0 -16px 18px;
             padding: 8px 16px;
@@ -224,7 +225,7 @@
         }
         #tab0:checked ~ .container .day-switch, #tab1:checked ~ .container .day-switch,
         #tab2:checked ~ .container .day-switch, #tab3:checked ~ .container .day-switch,
-        #tab4:checked ~ .container .day-switch { display: grid; }
+        #tab4:checked ~ .container .day-switch, #tab8:checked ~ .container .day-switch { display: grid; }
         .day-switch label {
             display: flex;
             flex-direction: column;
@@ -243,13 +244,15 @@
         .day-switch label.is-today { border-color: var(--primary); }
         #tab0:checked ~ .container .day-switch label[for="tab0"],
         #tab1:checked ~ .container .day-switch label[for="tab1"], #tab2:checked ~ .container .day-switch label[for="tab2"],
-        #tab3:checked ~ .container .day-switch label[for="tab3"], #tab4:checked ~ .container .day-switch label[for="tab4"] {
+        #tab3:checked ~ .container .day-switch label[for="tab3"], #tab4:checked ~ .container .day-switch label[for="tab4"],
+        #tab8:checked ~ .container .day-switch label[for="tab8"] {
             background: var(--primary);
             border-color: var(--primary);
         }
         #tab0:checked ~ .container .day-switch label[for="tab0"] span,
         #tab1:checked ~ .container .day-switch label[for="tab1"] span, #tab2:checked ~ .container .day-switch label[for="tab2"] span,
-        #tab3:checked ~ .container .day-switch label[for="tab3"] span, #tab4:checked ~ .container .day-switch label[for="tab4"] span {
+        #tab3:checked ~ .container .day-switch label[for="tab3"] span, #tab4:checked ~ .container .day-switch label[for="tab4"] span,
+        #tab8:checked ~ .container .day-switch label[for="tab8"] span {
             color: var(--on-primary);
         }
         .rest-next { font-size: 1.05rem; margin-bottom: 12px; }
@@ -341,6 +344,8 @@
             cursor: pointer;
         }
         .start-btn[hidden] { display: none; }
+        label.start-btn { width: 100%; margin: 10px 0 0; text-align: center; }
+        .abs-card .settings-text { margin: 0; }
         .legend-note { font-size: 0.78rem; color: var(--text-muted); margin: 10px 8px 0; }
         .exercise-card { scroll-margin-top: calc(130px + env(safe-area-inset-top)); }
 
@@ -567,7 +572,8 @@
         #tab4:checked ~ .container #dag4,
         #tab5:checked ~ .container #voeding,
         #tab6:checked ~ .container #metingen,
-        #tab7:checked ~ .container #instellingen {
+        #tab7:checked ~ .container #instellingen,
+        #tab8:checked ~ .container #buik {
             display: block;
             animation: fadeIn 0.25s ease-in-out;
         }
@@ -1036,6 +1042,7 @@
 <input type="radio" class="tab-radio" id="tab5" name="tab-group" aria-label="Voeding">
 <input type="radio" class="tab-radio" id="tab6" name="tab-group" aria-label="Metingen">
 <input type="radio" class="tab-radio" id="tab7" name="tab-group" aria-label="Instellingen">
+<input type="radio" class="tab-radio" id="tab8" name="tab-group" aria-label="Buikspierkwartier">
 
 <div class="topbar">
     <div class="topbar-title">
@@ -1047,6 +1054,7 @@
         <span class="t t5">Voeding</span>
         <span class="t t6">Metingen</span>
         <span class="t t7">Instellingen</span>
+        <span class="t t8">Buikspierkwartier</span>
     </div>
     <label for="tab7" class="sync-warn" id="sync-warn" hidden>⚠ Niet gesynct</label>
     <span class="topbar-brand">Trainingsgids</span>
@@ -1067,6 +1075,7 @@
         <label for="tab2"><span class="ds-day">Dag 2</span><span class="ds-sub" data-default="Do · Lower">Do · Lower</span></label>
         <label for="tab3"><span class="ds-day">Dag 3</span><span class="ds-sub" data-default="Vr · Upper">Vr · Upper</span></label>
         <label for="tab4"><span class="ds-day">Dag 4</span><span class="ds-sub" data-default="Zo · Lower">Zo · Lower</span></label>
+        <label for="tab8" class="ds-buik"><span class="ds-day">Buik</span><span class="ds-sub" id="ds-buik-sub">15 min</span></label>
     </div>
 
     <div class="session-bar" id="session-bar" hidden>
@@ -1102,6 +1111,11 @@
             </div>
             <ul class="week-days" id="week-days"></ul>
             <p class="week-steps" id="week-steps"></p>
+        </div>
+        <div class="card-plain abs-card">
+            <h3 class="mini-title">Buikspierkwartier</h3>
+            <p class="settings-text" id="abs-week">±15 minuten buikspieren, wanneer het jou uitkomt.</p>
+            <label for="tab8" class="start-btn">▶ Naar het buikspierkwartier</label>
         </div>
     </section>
 
@@ -1621,6 +1635,125 @@
 
     </section>
 
+    <!-- BUIKSPIERKWARTIER (any day, not one of the four training days) -->
+    <section id="buik" class="day-section">
+        <div class="day-header">
+            <h2>Buikspierkwartier</h2>
+            <span>Focus: Buikspieren & Core · los van je vier trainingsdagen, doe het wanneer je wilt (bijv. na een training of op een rustdag)</span>
+        </div>
+
+        <!-- 1. Crunch met Dumbbell -->
+        <div class="exercise-card">
+            {{anim:ab-crunch}}
+            <div class="ex-content">
+                <h3>1. Crunch met Dumbbell</h3>
+                <div class="badges">
+                    <span class="badge">3 sets × 12–15 reps</span>
+                    <span class="badge bench">Vloer (of matje)</span>
+                    {{rest:ab-crunch}}
+                </div>
+                <ol class="steps">
+                    <li>Ga op je rug op de vloer liggen met je knieën gebogen en je voeten plat op de grond.</li>
+                    <li>Houd een lichte dumbbell met gekruiste armen tegen je borst.</li>
+                    <li>Rol in 1 seconde je schouders en bovenrug van de vloer door je buikspieren aan te spannen. Je onderrug blijft op de vloer.</li>
+                    <li>Houd bovenin 1 seconde vast en rol in 2 seconden terug tot je schouders de vloer net raken.</li>
+                </ol>
+                <div class="tip-box"><strong>Tip:</strong> Kijk schuin omhoog naar het plafond en trek niet met je nek. Adem uit terwijl je oprolt.</div>
+                {{log:ab-crunch}}
+                <a class="yt-btn" href="https://www.youtube.com/results?search_query=dumbbell+crunch+proper+form" target="_blank">▶ Bekijk instructiefilmpje (YouTube)</a>
+            </div>
+        </div>
+
+        <!-- 2. Reverse Crunch op de Bank -->
+        <div class="exercise-card">
+            {{anim:reverse-crunch}}
+            <div class="ex-content">
+                <h3>2. Reverse Crunch op de Bank</h3>
+                <div class="badges">
+                    <span class="badge">3 sets × 10–12 reps</span>
+                    <span class="badge bench">Bench: Vlak (0°)</span>
+                    {{rest:reverse-crunch}}
+                </div>
+                <ol class="steps">
+                    <li>Ga op je rug op de vlakke bank liggen en pak met beide handen de bank achter je hoofd vast.</li>
+                    <li>Til je benen op met je knieën in een hoek van 90° boven je heupen.</li>
+                    <li>Trek je knieën in 1 seconde naar je borst door je bekken op te rollen, zodat je heupen een paar centimeter loskomen van de bank.</li>
+                    <li>Laat in 2 seconden gecontroleerd terugzakken tot je knieën weer boven je heupen zijn.</li>
+                </ol>
+                <div class="tip-box"><strong>Tip:</strong> De beweging komt uit je onderbuik, niet uit zwaaien met je benen. Liever een klein, langzaam stukje dan een grote zwaai.</div>
+                {{log:reverse-crunch}}
+                <a class="yt-btn" href="https://www.youtube.com/results?search_query=reverse+crunch+on+bench" target="_blank">▶ Bekijk instructiefilmpje (YouTube)</a>
+            </div>
+        </div>
+
+        <!-- 3. Bicycle Crunch -->
+        <div class="exercise-card">
+            {{anim:bicycle-crunch}}
+            <div class="ex-content">
+                <h3>3. Bicycle Crunch</h3>
+                <div class="badges">
+                    <span class="badge">3 sets × 12 reps (per kant)</span>
+                    <span class="badge bench">Vloer (of matje)</span>
+                    {{rest:bicycle-crunch}}
+                </div>
+                <ol class="steps">
+                    <li>Ga op je rug liggen met je handen licht achter je hoofd en til je schouders een stukje van de vloer.</li>
+                    <li>Til je benen op met je knieën gebogen boven je heupen.</li>
+                    <li>Breng je rechterelleboog naar je linkerknie terwijl je je rechterbeen uitstrekt, net boven de vloer.</li>
+                    <li>Wissel rustig van kant: linkerelleboog naar rechterknie. Elke kant telt als één herhaling.</li>
+                </ol>
+                <div class="tip-box"><strong>Tip:</strong> Draai vanuit je romp en trek niet aan je hoofd. Langzaam en gecontroleerd werkt veel beter dan snel trappen.</div>
+                {{log:bicycle-crunch}}
+                <a class="yt-btn" href="https://www.youtube.com/results?search_query=bicycle+crunch+proper+form" target="_blank">▶ Bekijk instructiefilmpje (YouTube)</a>
+            </div>
+        </div>
+
+        <!-- 4. Plank -->
+        <div class="exercise-card">
+            {{anim:plank}}
+            <div class="ex-content">
+                <h3>4. Plank</h3>
+                <div class="badges">
+                    <span class="badge">3 sets × 30–45 s</span>
+                    <span class="badge bench">Vloer (of matje)</span>
+                    {{rest:plank}}
+                </div>
+                <ol class="steps">
+                    <li>Zet je onderarmen op de vloer met je ellebogen recht onder je schouders.</li>
+                    <li>Zet je tenen op de vloer en til je lichaam op tot een rechte lijn van je hoofd tot je hielen.</li>
+                    <li>Span je buik en billen aan alsof je je navel naar je ruggengraat trekt, en adem rustig door.</li>
+                    <li>Houd vast en vul bij je set het aantal seconden in dat je volhield.</li>
+                </ol>
+                <div class="tip-box"><strong>Tip:</strong> Zakken je heupen door of gaan je billen omhoog, stop dan de set. Begin met 30 seconden en bouw langzaam op naar 45.</div>
+                {{log:plank}}
+                <a class="yt-btn" href="https://www.youtube.com/results?search_query=forearm+plank+proper+form" target="_blank">▶ Bekijk instructiefilmpje (YouTube)</a>
+            </div>
+        </div>
+
+        <!-- 5. Zijplank -->
+        <div class="exercise-card">
+            {{anim:side-plank}}
+            <div class="ex-content">
+                <h3>5. Zijplank</h3>
+                <div class="badges">
+                    <span class="badge">2 sets × 20–30 s (per kant)</span>
+                    <span class="badge bench">Vloer (of matje)</span>
+                    {{rest:side-plank}}
+                </div>
+                <ol class="steps">
+                    <li>Ga op je zij liggen met je elleboog recht onder je schouder en je voeten op elkaar.</li>
+                    <li>Til je heupen op tot je lichaam een rechte lijn vormt van je hoofd tot je voeten.</li>
+                    <li>Leg je bovenste hand op je heup en houd vast. Kijk recht vooruit.</li>
+                    <li>Wissel na je set van kant en vul de seconden in die je per kant volhield.</li>
+                </ol>
+                <div class="tip-box"><strong>Tip:</strong> Te zwaar? Leg je knieën gebogen op de vloer en til alleen je heupen op. Zakken je heupen, dan stop je de set.</div>
+                {{log:side-plank}}
+                <a class="yt-btn" href="https://www.youtube.com/results?search_query=side+plank+proper+form" target="_blank">▶ Bekijk instructiefilmpje (YouTube)</a>
+            </div>
+        </div>
+
+    </section>
+
     <!-- VOEDING (loaded privately from the Google Sheet) -->
     <section id="voeding" class="day-section">
         <div class="day-header">
@@ -1695,7 +1828,7 @@
             </div>
             <label class="wake-switch" id="wake-switch">
                 <input type="checkbox" id="wake-toggle" checked>
-                <span>Scherm aan tijdens training<small id="wake-note">Op de pagina's van Dag 1 t/m 4</small></span>
+                <span>Scherm aan tijdens training<small id="wake-note">Op de pagina's van Dag 1 t/m 4 en het buikspierkwartier</small></span>
             </label>
         </div>
         <div class="card-plain">
@@ -1819,7 +1952,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('input[name="tab-group"]'), function (r) {
         r.addEventListener("change", function () {
             // "Training" in the bottom bar goes back to the training day you looked at last
-            if (/^tab[0-4]$/.test(r.id)) { navTraining.setAttribute("for", r.id); }
+            if (/^tab([0-4]|8)$/.test(r.id)) { navTraining.setAttribute("for", r.id); }
             updateWakeLock();
             window.scrollTo(0, 0);
         });
@@ -1841,8 +1974,8 @@
         }
         autoTab = tab;
         var checked = document.querySelector('input[name="tab-group"]:checked');
-        if (checked && /^tab[0-4]$/.test(checked.id)) { navTraining.setAttribute("for", checked.id); }
-        Array.prototype.forEach.call(document.querySelectorAll(".day-switch label:not(.ds-week)"), function (l) {
+        if (checked && /^tab([0-4]|8)$/.test(checked.id)) { navTraining.setAttribute("for", checked.id); }
+        Array.prototype.forEach.call(document.querySelectorAll(".day-switch label:not(.ds-week):not(.ds-buik)"), function (l) {
             l.classList.remove("is-today", "is-next");
             var sub = l.querySelector(".ds-sub");
             sub.textContent = sub.getAttribute("data-default");
@@ -1892,7 +2025,7 @@
     function wantWakeLock() {
         var tab = document.querySelector('input[name="tab-group"]:checked');
         return wakeSupported && wakeToggle.checked && document.visibilityState === "visible" &&
-            !!tab && /^tab[1-4]$/.test(tab.id);
+            !!tab && /^tab([1-4]|8)$/.test(tab.id);
     }
     function updateWakeLock() {
         if (wantWakeLock()) {
@@ -2010,7 +2143,7 @@
         var cur = todayEntry(id, false);
 
         if (prev) {
-            box.querySelector(".log-prev").textContent = "Vorige keer (" + shortDate(prev.date) + "): " + describe(prev);
+            box.querySelector(".log-prev").textContent = "Vorige keer (" + shortDate(prev.date) + "): " + describe(prev) + (box.dataset.unit === "s" ? " s" : "");
         }
 
         function hint() {
@@ -2025,9 +2158,14 @@
             if (prev) {
                 var pd = prev.sets.slice(0, required);
                 var allMax = pd.length >= required && pd.every(function (s) { return s && s.done && +s.reps >= max; });
+                var secs = box.dataset.unit === "s", bw = box.dataset.bw === "1";
                 h.textContent = allMax
-                    ? "Vorige keer haalde je bij alle sets " + max + " reps: tijd om zwaarder te gaan."
-                    : "Doel: meer reps dan vorige keer met hetzelfde gewicht.";
+                    ? (secs ? "Vorige keer hield je bij alle sets " + max + " s vol: maak het zwaarder (langer, of met een gewicht op je rug)."
+                        : bw ? "Vorige keer haalde je bij alle sets " + max + " reps: maak het zwaarder (langzamer, of met een lichte dumbbell)."
+                        : "Vorige keer haalde je bij alle sets " + max + " reps: tijd om zwaarder te gaan.")
+                    : (secs ? "Doel: langer volhouden dan vorige keer."
+                        : bw ? "Doel: meer herhalingen dan vorige keer."
+                        : "Doel: meer reps dan vorige keer met hetzelfde gewicht.");
             } else {
                 h.textContent = "";
             }
@@ -2091,7 +2229,7 @@
     });
 
     // ---------- day overview: stats, compact list, start button ----------
-    var DAY_TITLES = { tab1: "Dag 1 · Upper A", tab2: "Dag 2 · Lower A", tab3: "Dag 3 · Upper B", tab4: "Dag 4 · Lower B" };
+    var DAY_TITLES = { tab1: "Dag 1 · Upper A", tab2: "Dag 2 · Lower A", tab3: "Dag 3 · Upper B", tab4: "Dag 4 · Lower B", tab8: "Buikspierkwartier" };
     function exName(box) { return box.dataset.name.replace(/^\d+\.\s*/, ""); }
     function lastKg(id) {
         var p = prevEntry(id);
@@ -2107,17 +2245,20 @@
     function doneSets(e) { return e ? e.sets.filter(function (s) { return s && s.done; }).length : 0; }
     function required(box) { return +box.dataset.sets - +box.dataset.optional; }
     function minutes(boxes) {
-        // rough estimate: ~4 s per rep, rest between sets, 2 min to set up each exercise
+        // rough estimate: the middle of the rep range at ~4 s per rep (data-pace), or the seconds held
+        // (plank), plus rest between sets and time to set up: 2 min with weights, 20 s for the ab quarter
         var sec = 0;
         boxes.forEach(function (b) {
-            var sets = required(b), work = +b.dataset.max * 4 * (b.dataset.side === "1" ? 2 : 1);
-            sec += sets * work + (sets - 1) * +b.dataset.rest + 120;
+            var reps = (+b.dataset.min + +b.dataset.max) / 2;
+            var pace = b.dataset.unit === "s" ? 1 : (+b.dataset.pace || 4);
+            var sets = required(b), work = reps * pace * (b.dataset.side === "1" ? 2 : 1);
+            sec += sets * work + (sets - 1) * +b.dataset.rest + (b.closest("#buik") ? 20 : 120);
         });
         return Math.round(sec / 300) * 5;
     }
     var dayViews = {};
-    ["tab1", "tab2", "tab3", "tab4"].forEach(function (tab) {
-        var section = document.getElementById("dag" + tab.slice(3));
+    ["tab1", "tab2", "tab3", "tab4", "tab8"].forEach(function (tab) {
+        var section = document.getElementById(tab === "tab8" ? "buik" : "dag" + tab.slice(3));
         var boxes = Array.prototype.slice.call(section.querySelectorAll(".log"));
         var sets = boxes.reduce(function (n, b) { return n + required(b); }, 0);
         var stats = el("p", "day-stats");
@@ -2178,7 +2319,7 @@
                 var row = el("div", "last-row");
                 row.appendChild(el("span", "set-name", "Set " + (n + 1)));
                 var r = el("b", "", st.reps || "?");
-                r.appendChild(el("small", "", box.dataset.side === "1" ? "reps p.k." : "reps"));
+                r.appendChild(el("small", "", (box.dataset.unit === "s" ? "s" : "reps") + (box.dataset.side === "1" ? " p.k." : "")));
                 row.appendChild(r);
                 if (st.kg) {
                     var k = el("b", "", String(st.kg).replace(".", ","));
@@ -2283,7 +2424,7 @@
                 var d = it.box.dataset, id = d.ex, n = doneSets(entryOn(id, today())), req = required(it.box);
                 it.chips.textContent = "";
                 it.chips.appendChild(el("span", "", d.sets + " sets"));
-                it.chips.appendChild(el("span", "", (d.min === d.max ? d.min : d.min + "–" + d.max) + " reps" + (d.side === "1" ? " p.k." : "")));
+                it.chips.appendChild(el("span", "", (d.min === d.max ? d.min : d.min + "–" + d.max) + (d.unit === "s" ? " s" : " reps") + (d.side === "1" ? " p.k." : "")));
                 var kg = d.bw === "1" ? "eigen gewicht" : lastKg(id);
                 if (kg) { it.chips.appendChild(el("span", "", kg)); }
                 it.btn.classList.toggle("done", n >= req);
@@ -2323,7 +2464,7 @@
             if (e) { e.sets.forEach(function (s) { if (s && s.done) { reps += +s.reps || 0; } }); }
             var li = el("li", n ? "" : "skipped");
             li.appendChild(el("span", "", exName(it.box)));
-            li.appendChild(el("span", "", n ? describe(e) : "overgeslagen"));
+            li.appendChild(el("span", "", n ? describe(e) + (it.box.dataset.unit === "s" ? " s" : "") : "overgeslagen"));
             list.appendChild(li);
         });
         document.getElementById("summary-sub").textContent = DAY_TITLES[cur.tab] + " · " + shortDate(cur.date);
@@ -2379,6 +2520,16 @@
         });
         document.getElementById("week-count").textContent = count + "/4";
         document.getElementById("ds-week-sub").textContent = count + "/4";
+        // the ab quarter counts separately: on how many days this week you did it
+        var absIds = Array.prototype.map.call(document.querySelectorAll("#buik .log"), function (b) { return b.dataset.ex; });
+        var absDays = {};
+        absIds.forEach(function (id) {
+            (data[id] || []).forEach(function (e) { if (mondayOf(e.date) === mon && hasDone(e)) { absDays[e.date] = true; } });
+        });
+        var absCount = Object.keys(absDays).length;
+        document.getElementById("ds-buik-sub").textContent = absCount ? absCount + "×" : "15 min";
+        document.getElementById("abs-week").textContent = "±15 minuten buikspieren, wanneer het jou uitkomt. Deze week: " +
+            (absCount ? absCount + "× gedaan." : "nog niet gedaan.");
         document.getElementById("week-arc").setAttribute("stroke-dasharray", (count / 4 * 100) + " 100");
         var stepsEl = document.getElementById("week-steps");
         var steps = overview && overview.steps || {};
