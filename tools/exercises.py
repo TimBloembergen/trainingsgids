@@ -541,43 +541,43 @@ ex(id="plank", aria="Plank op de onderarmen: lichaam in een rechte lijn van scho
    seq=[(1.6, 1, "vasthouden", 1.0), (1.6, 0, "vasthouden", 1.0)])
 
 
-# 5. Side plank seen from the front: one forearm on the floor, hips lifted in a straight line.
-def side_plank_solver(p):
+# 5. Heel touches seen from above: lying on a mat, shoulders up, bending sideways to tap each heel.
+def heel_solver(p):
     f = {}
-    feet = (58, 150)
-    sh_y = 133
-    lift = p["lift"]
-    hip = (127, 146 - 8 * lift)
-    a = angle(feet, hip)
-    t_ang = angle(hip, (160, sh_y))
-    f["torsoF"] = (hip[0], hip[1], t_ang, 1, 1)
-    f["headF"] = add(hip, rot((40, 0), t_ang)) + (t_ang, 1, 1)
-    for side, dy in (("l", 2.5), ("r", -2.5)):
-        hp = add(hip, rot((0, dy), t_ang))
-        ft = (feet[0], feet[1] + dy * 0.6)
-        kn = ((hp[0] + ft[0]) / 2, (hp[1] + ft[1]) / 2)
+    cx, b = 120, p["b"]
+    hip = (cx, 112)
+    t_ang = -90 + 13 * b                           # the torso bends towards the reaching side
+    f["torsoF"] = (hip[0], hip[1], t_ang, 0.9, 1)
+    neck = add(hip, rot((36, 0), t_ang))
+    f["headF"] = (neck[0], neck[1], t_ang, 1, 1)
+    for side, sg in (("l", -1), ("r", 1)):
+        hp = (cx + 6.5 * sg, 114)
+        kn = (cx + 12 * sg, 133)
+        an = (cx + 10 * sg, 150)
         f["thighF_" + side] = seg2(hp, kn, THIGH)
-        f["shinF_" + side] = seg2(kn, ft, SHIN)
-        f["footF_" + side] = (ft[0], ft[1], 180, 1, 1)
-    bottom = add(hip, rot((36, 13), t_ang))      # shoulder on the floor side
-    top = add(hip, rot((36, -13), t_ang))
-    el = (bottom[0] + 1, 155)
-    f["ua_l"] = seg2(bottom, el, UA)
-    f["fa_l"] = (el[0], el[1], 0, 1, 1)
-    hand = add(hip, rot((12, -12), t_ang))
-    el2 = add(((top[0] + hand[0]) / 2, (top[1] + hand[1]) / 2), rot((0, -9), t_ang))
-    f["ua_r"] = seg2(top, el2, UA)
-    f["fa_r"] = seg2(el2, hand, FA)
-    return f
+        f["shinF_" + side] = seg2(kn, an, SHIN)
+        f["footF_" + side] = (an[0], an[1], 90, 1, 1)
+        sh = add(hip, rot((32, 13 * sg), t_ang))
+        reach = max(0.0, b * sg)                   # this hand reaches down to its heel
+        hand = (cx + (21 + 3 * reach) * sg, 116 + 26 * reach)
+        el = ((sh[0] + hand[0]) / 2 + 4 * sg, (sh[1] + hand[1]) / 2)
+        f["ua_" + side] = seg2(sh, el, UA)
+        f["fa_" + side] = seg2(el, hand, FA + 0.5)
+    # drawn upright, then turned a quarter so the figure lies along the mat, head on the left
+    cx0, cy0 = 120, 95
+    return {k: (cx0 + (y - cy0), cy0 - (x - cx0), a - 90, sx, sy) for k, (x, y, a, sx, sy) in f.items()}
 
 
-ex(id="side-plank", aria="Zijplank van voren gezien: op één onderarm, heupen omhoog in een rechte lijn",
-   caption="Heupen omhoog, lichaam in een rechte lijn (vooraanzicht)", tempo="houd 20–30 s per kant vast",
-   solver=side_plank_solver, hl=["obliques"], hl_all=True,
-   order=["thighF_l", "shinF_l", "footF_l", "thighF_r", "shinF_r", "footF_r", "ua_l", "fa_l",
-          "torsoF", "headF", "ua_r", "fa_r"],
-   keys=[{"lift": 1.0}, {"lift": 0.85}],
-   seq=[(1.6, 1, "vasthouden", 1.0), (1.6, 0, "vasthouden", 1.0)])
+ex(id="heel-touch", aria="Heel touches van bovenaf gezien: op de rug, schouders omhoog, afwisselend opzij buigen naar de hiel",
+   caption="Opzij buigen, hand naar je hiel (van bovenaf)", tempo="±1 s per kant",
+   solver=heel_solver, hl=["obliques"], hl_all=True, no_floor=True,
+   scene='<rect class="mat" x="44" y="62" width="160" height="66" rx="6"/>',
+   order=["@scene", "thighF_l", "shinF_l", "footF_l", "thighF_r", "shinF_r", "footF_r",
+          "torsoF", "headF", "ua_l", "fa_l", "ua_r", "fa_r"],
+   # seen from above with the head on the left, b = -1 is the figure's right hand (lower edge of the picture)
+   keys=[{"b": 0.0}, {"b": -1.0}, {"b": 1.0}],
+   seq=[(0.6, 1, "rechts", 1.0), (0.2, None, "rechts", 1.0), (1.2, 2, "links", 1.0),
+        (0.2, None, "links", 1.0), (0.6, 0, "midden", 0.7)])
 
 
 BY_ID = {e["id"]: e for e in EXERCISES}

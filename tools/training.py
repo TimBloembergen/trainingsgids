@@ -43,8 +43,8 @@ TRAINING = {
     "bicycle-crunch": dict(sets=3, reps=(12, 12), rest=(30, 30), side=True, bodyweight=True, pace=2,
                            muscles="Schuine buikspieren"),
     "plank": dict(sets=3, reps=(30, 45), rest=(30, 30), unit="s", bodyweight=True, muscles="Hele core"),
-    "side-plank": dict(sets=2, reps=(20, 30), rest=(30, 30), unit="s", side=True, bodyweight=True,
-                       muscles="Schuine buikspieren & zijkant"),
+    "heel-touch": dict(sets=3, reps=(15, 15), rest=(30, 30), side=True, bodyweight=True, pace=1,
+                       muscles="Schuine buikspieren"),
 }
 
 
