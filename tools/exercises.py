@@ -479,4 +479,105 @@ ex(id="dead-bug", aria="Dead bug met een dumbbell: op de rug, armen strekken naa
    seq=[(0.3, None, "start", 0.4), (2.0, 1, "strekken · 2 s", 1.0), (2.0, 0, "terug · 2 s", 0.6),
         (2.0, 2, "andere kant · 2 s", 1.0), (2.0, 0, "terug · 2 s", 0.6)])
 
+# ---------------- Buikspierkwartier (any day) ----------------
+# 1. Crunch on the floor with a dumbbell held on the chest.
+crunch_legs = {"legn": {"ankle": (152, 156), "bend": -1, "foot": 0},
+               "legf": {"ankle": (149, 156), "bend": -1, "foot": 0}}
+crunch_arms = {"armn": {"jel": (-12, 14), "jhand": (-6, 13)}, "armf": {"jel": (-12, 14), "jhand": (-6, 13)}, "dbn": {}}
+ex(id="ab-crunch", aria="Crunch op de vloer met een dumbbell op de borst: schouders oprollen",
+   caption="Schouders oprollen, onderrug op de vloer", tempo="1 s op · 1 s vast · 2 s terug",
+   hl=["abs"], db_size=0.9,
+   keys=[
+       dict(hip=(118, 151), torso=180, neck=0, **crunch_legs, **crunch_arms),
+       dict(hip=(118, 151), torso=206, neck=12, **crunch_legs, **crunch_arms),
+   ],
+   seq=[(1.0, 1, "oprollen · 1 s", 1.0), (1.0, None, "vasthouden", 1.0), (2.0, 0, "terug · 2 s", 0.45),
+        (0.3, None, "onder", 0.2)])
+
+
+# 2. Reverse crunch lying on the flat bench, hands holding the bench behind the head.
+def rc_key(thigh, shin, foot, torso):
+    leg = {"ang": (thigh, shin), "foot": foot}
+    return dict(shoulder=(97, 118), torso=torso, neck=0,
+                armn={"hand": (70, 127), "bend": -1}, armf={"hand": (73, 127), "bend": -1},
+                legn=dict(leg), legf=dict(leg))
+
+
+ex(id="reverse-crunch", aria="Reverse crunch op de vlakke bank: knieën naar de borst trekken, heupen komen los",
+   caption="Knieën naar je borst, heupen licht omhoog", tempo="1 s op · 2 s terug",
+   scene=bench_flat(40, 150), hl=["abs"],
+   keys=[rc_key(-88, 2, -80, 180), rc_key(-142, -50, -105, 163)],
+   seq=[(1.0, 1, "knieën in · 1 s", 1.0), (0.4, None, "vasthouden", 1.0), (2.0, 0, "terug · 2 s", 0.45),
+        (0.3, None, "start", 0.3)])
+
+
+# 3. Bicycle crunch: shoulders up, hands behind the head, legs alternate.
+def bike_key(near_in):
+    tuck = {"ang": (-122, -6), "foot": -70}
+    out = {"ang": (-14, -10), "foot": -78}
+    return dict(hip=(118, 151), torso=200, neck=10,
+                armn={"jel": (2, 14), "jhand": (9, 3)}, armf={"jel": (2, 14), "jhand": (9, 3)},
+                legn=tuck if near_in else out, legf=out if near_in else tuck)
+
+
+ex(id="bicycle-crunch", aria="Bicycle crunch op de vloer: afwisselend knie naar de borst en het andere been uitstrekken",
+   caption="Elleboog naar de andere knie, rustig afwisselen", tempo="±1 s per kant",
+   hl=["abs"],
+   keys=[bike_key(True), bike_key(False)],
+   seq=[(1.0, 1, "andere kant", 1.0), (0.3, None, "andere kant", 1.0), (1.0, 0, "andere kant", 1.0),
+        (0.3, None, "andere kant", 1.0)])
+
+
+# 4. Forearm plank: a straight line from shoulders to heels.
+plank_arms = {"armn": {"ang": (90, 0)}, "armf": {"ang": (90, 0)}}
+plank_legs = {"legn": {"ang": (168, 170), "foot": 95}, "legf": {"ang": (168, 170), "foot": 95}}
+ex(id="plank", aria="Plank op de onderarmen: lichaam in een rechte lijn van schouders tot hielen",
+   caption="Rechte lijn, buik en billen aangespannen", tempo="houd 30–45 s vast",
+   hl=["abs"],
+   keys=[
+       dict(hip=(112, 137), torso=-6, neck=0, **plank_arms, **plank_legs),
+       dict(hip=(112, 136), torso=-6.5, neck=0, **plank_arms, **plank_legs),
+   ],
+   seq=[(1.6, 1, "vasthouden", 1.0), (1.6, 0, "vasthouden", 1.0)])
+
+
+# 5. Side plank seen from the front: one forearm on the floor, hips lifted in a straight line.
+def side_plank_solver(p):
+    f = {}
+    feet = (58, 150)
+    sh_y = 133
+    lift = p["lift"]
+    hip = (127, 146 - 8 * lift)
+    a = angle(feet, hip)
+    t_ang = angle(hip, (160, sh_y))
+    f["torsoF"] = (hip[0], hip[1], t_ang, 1, 1)
+    f["headF"] = add(hip, rot((40, 0), t_ang)) + (t_ang, 1, 1)
+    for side, dy in (("l", 2.5), ("r", -2.5)):
+        hp = add(hip, rot((0, dy), t_ang))
+        ft = (feet[0], feet[1] + dy * 0.6)
+        kn = ((hp[0] + ft[0]) / 2, (hp[1] + ft[1]) / 2)
+        f["thighF_" + side] = seg2(hp, kn, THIGH)
+        f["shinF_" + side] = seg2(kn, ft, SHIN)
+        f["footF_" + side] = (ft[0], ft[1], 180, 1, 1)
+    bottom = add(hip, rot((36, 13), t_ang))      # shoulder on the floor side
+    top = add(hip, rot((36, -13), t_ang))
+    el = (bottom[0] + 1, 155)
+    f["ua_l"] = seg2(bottom, el, UA)
+    f["fa_l"] = (el[0], el[1], 0, 1, 1)
+    hand = add(hip, rot((12, -12), t_ang))
+    el2 = add(((top[0] + hand[0]) / 2, (top[1] + hand[1]) / 2), rot((0, -9), t_ang))
+    f["ua_r"] = seg2(top, el2, UA)
+    f["fa_r"] = seg2(el2, hand, FA)
+    return f
+
+
+ex(id="side-plank", aria="Zijplank van voren gezien: op één onderarm, heupen omhoog in een rechte lijn",
+   caption="Heupen omhoog, lichaam in een rechte lijn (vooraanzicht)", tempo="houd 20–30 s per kant vast",
+   solver=side_plank_solver, hl=["obliques"], hl_all=True,
+   order=["thighF_l", "shinF_l", "footF_l", "thighF_r", "shinF_r", "footF_r", "ua_l", "fa_l",
+          "torsoF", "headF", "ua_r", "fa_r"],
+   keys=[{"lift": 1.0}, {"lift": 0.85}],
+   seq=[(1.6, 1, "vasthouden", 1.0), (1.6, 0, "vasthouden", 1.0)])
+
+
 BY_ID = {e["id"]: e for e in EXERCISES}
