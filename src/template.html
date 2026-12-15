@@ -2044,6 +2044,16 @@
 
     // ---------- page changes ----------
     var navTraining = document.getElementById("nav-training");
+    // tapping the menu item (or day) of the page you are on scrolls back to the top
+    Array.prototype.forEach.call(document.querySelectorAll(".bottom-nav label, .day-switch label"), function (l) {
+        l.addEventListener("click", function () {
+            var r = document.getElementById(l.htmlFor);  // still the state before this tap
+            if (r && r.checked && window.scrollY > 0) {
+                var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+            }
+        });
+    });
     Array.prototype.forEach.call(document.querySelectorAll('input[name="tab-group"]'), function (r) {
         r.addEventListener("change", function () {
             // "Training" in the bottom bar goes back to the training day you looked at last
