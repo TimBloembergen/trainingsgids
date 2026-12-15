@@ -16,14 +16,18 @@ Rendering needs Blender 4.0 (`apt-get install blender`) and, without a GPU, a vi
 for Eevee (`xvfb-run`, Mesa `libegl1`). A frame takes about 13 s on 4 CPU cores.
 
 ```bash
-# stills to check a pose (frame 0 = top, 42 = bottom)
-xvfb-run -a blender -b --python tools/blender/press.py -- /tmp/press still 0 42
-# all 72 frames, then the video
-MRES=2 xvfb-run -a blender -b --python tools/blender/press.py -- /tmp/press anim
-ffmpeg -framerate 24 -i /tmp/press/p_%03d.png -c:v libx264 -pix_fmt yuv420p -crf 26 \
-       -preset slow -movflags +faststart -an media/incline-press.mp4
+# quick solid previews (camera + side view, start and end position) -> /tmp/prev/goblet.png
+tools/blender/preview.sh goblet /tmp/prev
+# Eevee stills at a few points of the movement (t = 0 start, 1 end position)
+xvfb-run -a blender -b --python tools/blender/goblet.py -- /tmp/goblet still 0 0.5 1
+# the whole video -> media/goblet.mp4
+tools/blender/render.sh goblet goblet /tmp/goblet
 ```
 
 - `common.py` loads the body; `joints.py` holds the rest-pose joint positions.
-- `press.py` builds the skeleton (automatic weights), the bench and dumbbells, the x-ray
-  material with the trained muscles glowing orange, and poses every frame.
+- `scene.py` is shared by the exercise scripts: skeleton with automatic weights, the x-ray
+  material with the trained muscles glowing orange (masks per muscle group), lights, floor,
+  bench parts and dumbbells, a pose helper (torso, legs, arms, grip) and the render loop.
+  The timing of each video follows the tempo on the exercise card.
+- One script per exercise: `goblet.py`, `bulgarian.py`, `rdl.py`, `calf.py`, `situp.py`.
+- `press.py` (incline press) is the first, standalone version of the same set-up.
