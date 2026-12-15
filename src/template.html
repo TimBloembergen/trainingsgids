@@ -3161,10 +3161,9 @@
         return {
             weighted: weighted, mode: mode,
             unit: mode === "kg" ? "kg" : secs ? "s" : "reps",
-            title: mode === "kg" ? "Zwaarste gewicht per training (kg)"
+            title: mode === "kg" ? "Zwaarste gewicht per training"
                 : secs ? "Langste set per training (seconden)"
-                : "Herhalingen per training, alle sets samen" + (box.dataset.side === "1" ? " (per kant)" : "") +
-                    (weighted ? ". Zakt even als je zwaarder gaat." : ""),
+                : "Herhalingen per training, alle sets" + (box.dataset.side === "1" ? " (per kant)" : ""),
             value: function (s) { return mode === "kg" ? s.kg : mode === "best" ? s.best : s.reps; }
         };
     }
@@ -3424,7 +3423,9 @@
             var b = el("button", "", d[1]);
             b.type = "button";
             b.setAttribute("aria-pressed", String(pgDay === d[0]));
-            b.addEventListener("click", function () { pgDay = d[0]; pgOpen = null; renderExList(); renderProgressDays(); });
+            b.addEventListener("click", function () {
+                keepInPlace(function () { return sw; }, function () { pgDay = d[0]; pgOpen = null; renderExList(); renderProgressDays(); });
+            });
             sw.appendChild(b);
         });
         renderExList();
@@ -3434,12 +3435,23 @@
             b.setAttribute("aria-pressed", String(PG_DAYS[i][0] === pgDay));
         });
     }
+    // Re-drawing the list makes the page shorter for a moment, and the phone then scrolls; put the
+    // element that was tapped back where it was on screen.
+    function keepInPlace(find, change) {
+        var a = find(), top = a ? a.getBoundingClientRect().top : null;
+        change();
+        var b = find();
+        if (top !== null && b) { window.scrollBy(0, b.getBoundingClientRect().top - top); }
+    }
+    function rowOf(id) { return function () { return document.querySelector('#pg-ex li[data-ex="' + id + '"] .pg-row'); }; }
     function renderExList() {
+        var draws = [];
         var ul = document.getElementById("pg-ex");
         ul.textContent = "";
         dayViews[pgDay].items.forEach(function (it) {
             var box = it.box, id = box.dataset.ex, list = sessionsOf(box), m = metricOf(box, list), ch = changeText(box, list);
             var li = el("li"), btn = el("button", "pg-row");
+            li.setAttribute("data-ex", id);
             btn.type = "button";
             var nm = el("span", "nm", exName(box));
             nm.appendChild(el("small", "", list.length ? list.length + " keer sinds " + dayMonth(list[0].date) : "nog niet gedaan"));
@@ -3450,11 +3462,15 @@
             btn.appendChild(nw);
             btn.setAttribute("aria-expanded", String(pgOpen === id));
             btn.disabled = !list.length;
-            btn.addEventListener("click", function () { pgOpen = pgOpen === id ? null : id; renderExList(); });
+            btn.addEventListener("click", function () {
+                keepInPlace(rowOf(id), function () { pgOpen = pgOpen === id ? null : id; renderExList(); });
+            });
             li.appendChild(btn);
             ul.appendChild(li);
-            if (pgOpen === id && list.length) { exDetail(li, box, list, m); }
+            if (pgOpen === id && list.length) { draws.push(exDetail(li, box, list, m)); }
         });
+        // charts measure their width, so draw them once the whole list is back in the page
+        draws.forEach(function (draw) { draw(); });
     }
     function exDetail(li, box, list, m) {
         var id = box.dataset.ex, wrap = el("div", "pg-detail");
@@ -3466,18 +3482,19 @@
                 var b = el("button", "", o[1]);
                 b.type = "button";
                 b.setAttribute("aria-pressed", String(m.mode === o[0]));
-                b.addEventListener("click", function () { pgMode[id] = o[0]; renderExList(); });
+                b.addEventListener("click", function () {
+                    if (pgMode[id] === o[0] || (!pgMode[id] && o[0] === "kg")) { return; }
+                    keepInPlace(rowOf(id), function () { pgMode[id] = o[0]; renderExList(); });
+                });
                 sw.appendChild(b);
             });
             wrap.appendChild(sw);
         }
         wrap.appendChild(el("p", "pg-sub", m.title));
         var host = el("div");
+        host.style.minHeight = "170px";  // room for the chart before it is drawn
         wrap.appendChild(host);
         var suffix = m.weighted ? "" : " " + (box.dataset.unit === "s" ? "s" : "reps");
-        lineChart(host, list.map(function (s) {
-            return { d: s.date, v: m.value(s), tip: shortDate(s.date) + "\n" + s.text + suffix };
-        }), { unit: m.unit, integer: m.unit !== "kg", zero: m.unit !== "kg", label: exName(box) + ": " + m.title });
         var tbl = el("table", "pg-table"), head = el("tr");
         head.appendChild(el("th", "", "Datum"));
         head.appendChild(el("th", "", "Sets"));
@@ -3489,6 +3506,11 @@
             tbl.appendChild(tr);
         });
         wrap.appendChild(tbl);
+        return function () {
+            lineChart(host, list.map(function (s) {
+                return { d: s.date, v: m.value(s), tip: shortDate(s.date) + "\n" + s.text + suffix };
+            }), { unit: m.unit, integer: m.unit !== "kg", zero: m.unit !== "kg", label: exName(box) + ": " + m.title });
+        };
     }
     var pgTab = document.getElementById("tab9"), pgResize = null;
     pgTab.addEventListener("change", function () { if (pgTab.checked) { renderProgress(); } });
