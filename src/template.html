@@ -346,6 +346,9 @@
         .start-btn[hidden] { display: none; }
         label.start-btn { width: 100%; margin: 10px 0 0; text-align: center; }
         .abs-card .settings-text { margin: 0; }
+        .settings-steps { font-size: 0.85rem; color: var(--text-muted); padding-left: 20px; margin: 6px 0 8px; display: grid; gap: 4px; }
+        .summary-card .start-btn.health-btn { margin-bottom: 10px; background: var(--card-bg); color: var(--primary-dark); border: 1px solid var(--primary); }
+        .summary-card .health-btn[hidden] { display: none; }
         .legend-note { font-size: 0.78rem; color: var(--text-muted); margin: 10px 8px 0; }
         .exercise-card { scroll-margin-top: calc(130px + env(safe-area-inset-top)); }
 
@@ -1833,6 +1836,19 @@
             </label>
         </div>
         <div class="card-plain">
+            <h3 class="mini-title">Apple Gezondheid &amp; Fitness</h3>
+            <p class="settings-text">Na <strong>Einde workout</strong> zet de knop <strong>❤ Opslaan in Apple Gezondheid</strong> je training als krachttraining in Gezondheid en de Fitness-app: begintijd, duur en geschatte calorieën. Daarvoor maak je één keer een opdracht in de Opdrachten-app:</p>
+            <ol class="settings-steps">
+                <li>Maak een nieuwe opdracht met de naam <strong>Training loggen</strong> (precies zo geschreven).</li>
+                <li>Zet bij de opdracht-instellingen <em>Ontvang</em> op <strong>Tekst</strong>.</li>
+                <li>Actie <strong>Haal woordenboek op uit invoer</strong> (Get Dictionary from Input), met de opdrachtinvoer.</li>
+                <li>Drie keer <strong>Haal waarde op uit woordenboek</strong> (Get Dictionary Value), voor de sleutels <strong>duur</strong>, <strong>geleden</strong> en <strong>kcal</strong>.</li>
+                <li><strong>Pas datum aan</strong> (Adjust Date): trek <em>geleden</em> minuten af van de huidige datum.</li>
+                <li><strong>Log training</strong> (Log Workout): type <em>Traditionele krachttraining</em>, begin op de aangepaste datum, duur <em>duur</em> minuten, energie <em>kcal</em> kcal.</li>
+            </ol>
+            <p class="settings-text">De eerste keer vraagt iOS of de opdracht in Gezondheid mag schrijven: kies <strong>Sta toe</strong>.</p>
+        </div>
+        <div class="card-plain">
             <h3 class="mini-title">Logboek</h3>
             <p class="settings-text">Je sets worden op dit apparaat bewaard en via de sync in je Google Sheet gezet. De sheet houdt een volledige kopie bij in het tabblad "App-logboek".</p>
             <p class="sync-status" id="restore-status" aria-live="polite"></p>
@@ -1872,6 +1888,8 @@
         <div class="summary-stats" id="summary-stats"></div>
         <ul class="summary-list" id="summary-list"></ul>
         <p class="summary-sync" id="summary-sync"></p>
+        <button type="button" class="start-btn health-btn" id="summary-health" hidden>❤ Opslaan in Apple Gezondheid</button>
+        <p class="summary-sync" id="summary-health-note"></p>
         <button type="button" class="start-btn" id="summary-close">Sluiten</button>
     </div>
 </div>
@@ -2295,7 +2313,7 @@
         card.appendChild(start);
         card.appendChild(el("p", "legend-note", "Rood in de animatie = de spier die je traint · tik op een animatie om te pauzeren · tik op een oefening voor de uitleg en je sets."));
         section.querySelector(".day-header").insertAdjacentElement("afterend", card);
-        dayViews[tab] = { items: items, start: start };
+        dayViews[tab] = { items: items, start: start, minutes: minutes(boxes) };
     });
 
     // ---------- exercise details sheet ----------
@@ -2477,6 +2495,11 @@
             d.appendChild(el("span", "", x[1]));
             stats.appendChild(d);
         });
+        // hand-off to Apple Health through the "Training loggen" shortcut (iPhone/iPad only)
+        var mins = cur.start ? Math.max(1, Math.round((Date.now() - cur.start) / 60000)) : dayViews[cur.tab].minutes;
+        healthWorkout = { tab: cur.tab, minutes: mins, ended: Date.now(), kcal: workoutKcal(mins) };
+        document.getElementById("summary-health").hidden = !isIOS;
+        document.getElementById("summary-health-note").textContent = "";
         session = null;
         saveSession();
         refreshTraining();
@@ -2493,6 +2516,24 @@
             });
         }
     }
+    var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var healthWorkout = null;
+    // strength training ~3.5 MET: kcal = 3.5 x body weight (last weighing, else 80 kg) x hours
+    function workoutKcal(mins) {
+        var dates = Object.keys(body.weights || {}).filter(function (d) { return body.weights[d] !== null; }).sort();
+        var kg = dates.length ? +body.weights[dates[dates.length - 1]] : 80;
+        return Math.round(3.5 * kg * mins / 60);
+    }
+    function healthUrl(w, now) {
+        var input = { duur: w.minutes, geleden: w.minutes + Math.round((now - w.ended) / 60000), kcal: w.kcal, naam: DAY_TITLES[w.tab] };
+        return "shortcuts://run-shortcut?name=" + encodeURIComponent("Training loggen") +
+            "&input=text&text=" + encodeURIComponent(JSON.stringify(input));
+    }
+    document.getElementById("summary-health").addEventListener("click", function () {
+        if (!healthWorkout) { return; }
+        document.getElementById("summary-health-note").textContent = "De opdracht \"Training loggen\" wordt gestart. Veeg daarna terug naar de gids. Werkt het niet? Kijk bij Instellingen hoe je de opdracht maakt.";
+        location.href = healthUrl(healthWorkout, Date.now());
+    });
     document.getElementById("session-finish").addEventListener("click", function () { finishSession(null, true); });
     document.getElementById("sheet-end").addEventListener("click", function () { finishSession(shown ? shown.tab : null, true); });
     document.getElementById("summary-close").addEventListener("click", function () {
