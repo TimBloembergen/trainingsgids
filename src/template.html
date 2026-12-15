@@ -582,11 +582,6 @@
             display: block;
             animation: fadeIn 0.25s ease-in-out;
         }
-        #tab0:checked ~ .container .progression,
-        #tab5:checked ~ .container .progression,
-        #tab6:checked ~ .container .progression,
-        #tab7:checked ~ .container .progression,
-        #tab9:checked ~ .container .progression { display: none; }
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
@@ -884,15 +879,6 @@
         .set-row.done input { border-color: var(--primary); }
         .log.complete { border-color: var(--primary); }
         .log.complete .log-head strong::after { content: " ✓ klaar"; color: var(--primary); }
-        .progression {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 12px 16px;
-            margin-bottom: 20px;
-            font-size: 0.88rem;
-        }
-        .progression strong { color: var(--primary-dark); }
         .log-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
         .noscript-note { font-size: 0.8rem; color: var(--text-muted); }
 
@@ -1148,12 +1134,6 @@
             <span class="session-time" id="session-time">0:00</span>
             <button type="button" id="session-finish">Afronden</button>
         </div>
-    </div>
-
-    <div class="progression">
-        <strong>Double progression:</strong> begin met het minimum aantal reps en een gewicht dat je beheerst.
-        Haal je bij alle sets het maximum (bijv. 3 × 10), ga dan de volgende keer zwaarder.
-        Houd 1–2 herhalingen in reserve (RIR 1–2) met strikte vorm.
     </div>
 
     <!-- RUSTDAG (opened by the script on days without a training) -->
