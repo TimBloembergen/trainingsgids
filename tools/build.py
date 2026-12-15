@@ -18,6 +18,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
 def anim_box(ex, svg):
+    # a rendered video in media/<id>.mp4 (tools/blender) replaces the drawn animation
+    if (ROOT / "media" / f"{ex['id']}.mp4").exists():
+        svg = (f'<video src="media/{ex["id"]}.mp4" muted loop playsinline preload="auto" '
+               f'aria-label="{ex["aria"]}"></video>')
     return (f'<label class="anim-box">\n'
             f'                <input type="checkbox" class="pause" aria-label="Animatie {ex["caption"]} pauzeren">\n'
             f'                <span class="anim-state" aria-hidden="true"></span>\n'
