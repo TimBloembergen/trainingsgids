@@ -1837,15 +1837,22 @@
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Apple Gezondheid &amp; Fitness</h3>
-            <p class="settings-text">Na <strong>Einde workout</strong> zet de knop <strong>❤ Opslaan in Apple Gezondheid</strong> je training als krachttraining in Gezondheid en de Fitness-app: begintijd, duur en geschatte calorieën. Daarvoor maak je één keer een opdracht in de Opdrachten-app:</p>
+            <p class="settings-text">Bij <strong>Einde workout</strong> zet de gids je training als krachttraining in Gezondheid en de Fitness-app: begintijd, duur en geschatte calorieën. Is het automatisch opslaan hieronder uit, dan doe je het met de knop in de samenvatting. Daarvoor maak je één keer een opdracht in de Opdrachten-app:</p>
             <ol class="settings-steps">
                 <li>Maak in Shortcuts een nieuwe shortcut met de naam <strong>Training loggen</strong> (precies zo geschreven).</li>
                 <li>Actie <strong>Get Dictionary from Input</strong>: tik op het invoerveld en kies <em>Shortcut Input</em>. Verschijnt er bovenaan een blok <em>Receive … input</em>, laat dat staan.</li>
-                <li>Drie keer <strong>Get Dictionary Value</strong>, voor de sleutels <strong>duur</strong>, <strong>geleden</strong> en <strong>kcal</strong> (geef ze met <em>Rename</em> een herkenbare naam).</li>
-                <li><strong>Adjust Date</strong>: <em>Subtract</em> geleden <em>minutes</em> from <em>Current Date</em>.</li>
-                <li><strong>Log Workout</strong>: <em>Traditional Strength Training</em>, start <em>Adjusted Date</em>, duration duur <em>min</em>, energy kcal.</li>
+                <li><strong>Adjust Date</strong>: <em>Subtract</em> … <em>minutes</em> from <em>Current Date</em>. Kies bij het aantal <em>Dictionary</em> en vul bij <em>Get Value for Key</em> <strong>geleden</strong> in.</li>
+                <li><strong>Log Workout</strong>, type <em>Functional Strength Training</em>:
+                    <em>Date</em> = Adjusted Date,
+                    <em>Duration</em> = Dictionary met key <strong>duur</strong> (minutes),
+                    <em>Calories</em> = Dictionary met key <strong>kcal</strong> (kcal),
+                    <em>Distance</em> = <strong>0</strong>.</li>
             </ol>
             <p class="settings-text">De eerste keer vraagt iOS om toegang tot Health: kies <strong>Allow</strong>.</p>
+            <label class="wake-switch">
+                <input type="checkbox" id="health-auto" checked>
+                <span>Automatisch opslaan bij Einde workout<small>Start je shortcut meteen; anders via de knop in de samenvatting</small></span>
+            </label>
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Logboek</h3>
@@ -2498,6 +2505,7 @@
         var mins = cur.start ? Math.max(1, Math.round((Date.now() - cur.start) / 60000)) : dayViews[cur.tab].minutes;
         healthWorkout = { tab: cur.tab, minutes: mins, ended: Date.now(), kcal: workoutKcal(mins) };
         document.getElementById("summary-health").hidden = !isIOS;
+        document.getElementById("summary-health").textContent = "❤ Opslaan in Apple Gezondheid";
         document.getElementById("summary-health-note").textContent = "";
         session = null;
         saveSession();
@@ -2514,6 +2522,11 @@
                 syncLine.className = "summary-sync " + (ok ? "ok" : "err");
             });
         }
+        if (isIOS && healthAuto()) { sendToHealth(true); }
+    }
+    var HEALTH_KEY = "tg:health-auto";
+    function healthAuto() {
+        try { return localStorage.getItem(HEALTH_KEY) !== "off"; } catch (e) { return true; }
     }
     var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     var healthWorkout = null;
@@ -2528,10 +2541,19 @@
         return "shortcuts://run-shortcut?name=" + encodeURIComponent("Training loggen") +
             "&input=text&text=" + encodeURIComponent(JSON.stringify(input));
     }
-    document.getElementById("summary-health").addEventListener("click", function () {
+    function sendToHealth(auto) {
         if (!healthWorkout) { return; }
-        document.getElementById("summary-health-note").textContent = "De opdracht \"Training loggen\" wordt gestart. Veeg daarna terug naar de gids. Werkt het niet? Kijk bij Instellingen hoe je de opdracht maakt.";
+        var btn = document.getElementById("summary-health");
+        btn.textContent = "↻ Opnieuw naar Apple Gezondheid";
+        document.getElementById("summary-health-note").textContent = (auto ? "Je training is naar Apple Gezondheid gestuurd via je shortcut \"Training loggen\"." :
+            "De shortcut \"Training loggen\" wordt gestart.") + " Veeg daarna terug naar de gids. Werkt het niet? Kijk bij Instellingen hoe je de shortcut maakt.";
         location.href = healthUrl(healthWorkout, Date.now());
+    }
+    document.getElementById("summary-health").addEventListener("click", function () { sendToHealth(false); });
+    var healthToggle = document.getElementById("health-auto");
+    healthToggle.checked = healthAuto();
+    healthToggle.addEventListener("change", function () {
+        try { localStorage.setItem(HEALTH_KEY, healthToggle.checked ? "on" : "off"); } catch (e) { /* ignore */ }
     });
     document.getElementById("session-finish").addEventListener("click", function () { finishSession(null, true); });
     document.getElementById("sheet-end").addEventListener("click", function () { finishSession(shown ? shown.tab : null, true); });
@@ -2788,6 +2810,9 @@
         idleStatus();
     });
     window.addEventListener("online", function () { if (sync.pending) { syncNow(true); } });
+    document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible" && sync.pending && configured()) { syncNow(true); }
+    });
     idleStatus();
 
     // ---------- body weight, weekly note, overview from the sheet ----------
