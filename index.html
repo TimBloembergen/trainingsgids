@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="0b8f2d68">
+    <meta name="tg-build" content="5d64f8d5">
     <meta name="theme-color" content="#18181b">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -161,7 +161,7 @@
         .topbar-title .t { display: none; }
         #tab0:checked ~ .topbar .t0, #tab1:checked ~ .topbar .t1, #tab2:checked ~ .topbar .t2, #tab3:checked ~ .topbar .t3,
         #tab4:checked ~ .topbar .t4, #tab5:checked ~ .topbar .t5, #tab6:checked ~ .topbar .t6,
-        #tab7:checked ~ .topbar .t7, #tab8:checked ~ .topbar .t8 { display: inline; }
+        #tab7:checked ~ .topbar .t7, #tab8:checked ~ .topbar .t8, #tab9:checked ~ .topbar .t9 { display: inline; }
         .topbar-brand { margin-left: auto; font-size: 0.78rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
 
         /* Bottom navigation, always visible */
@@ -173,7 +173,7 @@
             bottom: 0;
             z-index: 150;
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(5, 1fr);
             height: var(--nav-h);
             padding: 0 6px env(safe-area-inset-bottom);
             background: var(--topbar);
@@ -206,7 +206,8 @@
         #tab2:checked ~ .bottom-nav .bn-training, #tab3:checked ~ .bottom-nav .bn-training,
         #tab4:checked ~ .bottom-nav .bn-training, #tab8:checked ~ .bottom-nav .bn-training,
         #tab5:checked ~ .bottom-nav .bn-voeding,
-        #tab6:checked ~ .bottom-nav .bn-metingen, #tab7:checked ~ .bottom-nav .bn-instellingen {
+        #tab6:checked ~ .bottom-nav .bn-metingen, #tab7:checked ~ .bottom-nav .bn-instellingen,
+        #tab9:checked ~ .bottom-nav .bn-voortgang {
             color: var(--accent);
         }
         .tab-radio:focus-visible ~ .bottom-nav { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -576,14 +577,16 @@
         #tab5:checked ~ .container #voeding,
         #tab6:checked ~ .container #metingen,
         #tab7:checked ~ .container #instellingen,
-        #tab8:checked ~ .container #buik {
+        #tab8:checked ~ .container #buik,
+        #tab9:checked ~ .container #voortgang {
             display: block;
             animation: fadeIn 0.25s ease-in-out;
         }
         #tab0:checked ~ .container .progression,
         #tab5:checked ~ .container .progression,
         #tab6:checked ~ .container .progression,
-        #tab7:checked ~ .container .progression { display: none; }
+        #tab7:checked ~ .container .progression,
+        #tab9:checked ~ .container .progression { display: none; }
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
@@ -954,6 +957,59 @@
             margin-bottom: 16px;
         }
         .mini-title { font-size: 0.95rem; margin: 6px 0; }
+
+        /* Progress page */
+        .pg-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+        .pg-tile { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+        .pg-tile span { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+        .pg-tile b { display: block; font-size: 1.3rem; line-height: 1.25; margin: 2px 0; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .pg-tile small { display: block; font-size: 0.72rem; color: var(--text-muted); }
+        @media (max-width: 380px) { .pg-tile { padding: 9px 9px; } .pg-tile b { font-size: 1.1rem; } }
+        .chart { position: relative; margin-top: 4px; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+        .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .chart .grid { stroke: var(--border); stroke-width: 1; }
+        .chart .axis-t { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+        .chart .val-t { fill: var(--text); font-size: 12px; font-weight: 700; }
+        .chart .ln { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+        .chart .dot { fill: var(--primary); stroke: var(--card-bg); stroke-width: 2; }
+        .chart .bar { fill: var(--primary); }
+        .chart .bar.now { fill: var(--primary-light); stroke: var(--primary); stroke-width: 1.5; stroke-dasharray: 3 2; }
+        .chart .bar.dim { opacity: 0.45; }
+        .chart .goal { stroke: var(--text-muted); stroke-width: 1.2; stroke-dasharray: 5 4; }
+        .chart .cross { stroke: var(--text-muted); stroke-width: 1; }
+        .chart-tip {
+            position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none;
+            transform: translate(-50%, -100%);
+            background: var(--text); color: var(--card-bg);
+            font-size: 0.78rem; line-height: 1.35; padding: 5px 8px; border-radius: 7px;
+            white-space: pre; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+        }
+        .chart-tip.below { transform: translate(-50%, 0); }
+        .chart-tip[hidden] { display: none; }
+        .pg-days { grid-template-columns: repeat(5, 1fr); max-width: none; margin: 8px 0 4px; }
+        .pg-mode { grid-template-columns: repeat(2, 1fr); max-width: 260px; margin-bottom: 6px; }
+        .pg-ex { list-style: none; margin: 4px 0 0; padding: 0; }
+        .pg-ex > li + li { border-top: 1px solid var(--border); }
+        .pg-row {
+            display: grid; grid-template-columns: minmax(0, 1fr) 72px 78px; gap: 10px; align-items: center;
+            width: 100%; padding: 10px 0; border: 0; background: none; font: inherit; color: var(--text);
+            text-align: left; cursor: pointer;
+        }
+        .pg-row:disabled { cursor: default; opacity: 0.6; }
+        .pg-row .nm { font-weight: 600; font-size: 0.9rem; min-width: 0; }
+        .pg-row .nm small { display: block; font-weight: 400; font-size: 0.76rem; color: var(--text-muted); }
+        .pg-row .now { text-align: right; font-weight: 700; font-size: 0.92rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .pg-row .now small { display: block; font-weight: 600; font-size: 0.75rem; color: var(--text-muted); }
+        .pg-row[aria-expanded="true"] .nm { color: var(--primary-dark); }
+        .spark { display: block; }
+        .spark .ln { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+        .spark .dot { fill: var(--primary); }
+        .pg-detail { padding: 2px 0 14px; }
+        .pg-sub { font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 0; }
+        .pg-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 10px; font-variant-numeric: tabular-nums; }
+        .pg-table th { text-align: left; font-weight: 600; color: var(--text-muted); padding: 4px 8px 4px 0; border-bottom: 1px solid var(--border); }
+        .pg-table td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+        .pg-table td:first-child { white-space: nowrap; color: var(--text-muted); }
         .mini-title small { font-weight: 400; color: var(--text-muted); }
         .weight-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
         .weight-form label { display: grid; gap: 2px; font-size: 0.85rem; font-weight: 600; }
@@ -1397,6 +1453,7 @@
 <input type="radio" class="tab-radio" id="tab6" name="tab-group" aria-label="Metingen">
 <input type="radio" class="tab-radio" id="tab7" name="tab-group" aria-label="Instellingen">
 <input type="radio" class="tab-radio" id="tab8" name="tab-group" aria-label="Buikspierkwartier">
+<input type="radio" class="tab-radio" id="tab9" name="tab-group" aria-label="Voortgang">
 
 <div class="topbar">
     <div class="topbar-title">
@@ -1409,6 +1466,7 @@
         <span class="t t6">Metingen</span>
         <span class="t t7">Instellingen</span>
         <span class="t t8">Buikspierkwartier</span>
+        <span class="t t9">Voortgang</span>
     </div>
     <label for="tab7" class="sync-warn" id="sync-warn" hidden>⚠ Niet gesynct</label>
     <span class="topbar-brand">Trainingsgids</span>
@@ -1416,6 +1474,7 @@
 
 <nav class="bottom-nav" aria-label="Menu">
     <label for="tab1" class="bn-item bn-training" id="nav-training"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h19"/><rect x="4.5" y="7" width="3" height="10" rx="1"/><rect x="16.5" y="7" width="3" height="10" rx="1"/><path d="M2.5 9.5v5M21.5 9.5v5"/></svg>Training</label>
+    <label for="tab9" class="bn-item bn-voortgang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5h17"/><path d="M4.5 16l5-5 3.5 3 6.5-7"/><path d="M15.5 7h4v4"/></svg>Voortgang</label>
     <label for="tab5" class="bn-item bn-voeding"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-1.5-1.6-4.6-1.8-6.2.2-1.9 2.4-1 6.6 1.2 9.8 1.3 1.9 2.6 3 4 2.3l1-.4 1 .4c1.4.7 2.7-.4 4-2.3 2.2-3.2 3.1-7.4 1.2-9.8C16.6 5.2 13.5 5.4 12 7z"/><path d="M12 7c0-2 1-3.5 3-4"/></svg>Voeding</label>
     <label for="tab6" class="bn-item bn-metingen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 9.5a6 6 0 0 1 8 0"/><path d="M12 9.5l1.5-2"/></svg>Metingen</label>
     <label for="tab7" class="bn-item bn-instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>Instellingen</label>
@@ -2307,6 +2366,28 @@
         </div>
     </section>
 
+    <!-- VOORTGANG -->
+    <section id="voortgang" class="day-section">
+        <div class="day-header">
+            <h2>Voortgang</h2>
+            <span>Uit wat je in de app logt: hoe vaak je traint, je gewicht en per oefening hoe zwaar en hoeveel herhalingen. Tik op een grafiek voor de waarden.</span>
+        </div>
+        <div class="pg-tiles" id="pg-tiles"></div>
+        <div class="card-plain">
+            <h3 class="mini-title">Trainingen per week <small>· stippellijn = doel van 4</small></h3>
+            <div id="pg-weeks"></div>
+        </div>
+        <div class="card-plain">
+            <h3 class="mini-title">Gewicht <small id="pg-weight-sub"></small></h3>
+            <div id="pg-weight"></div>
+        </div>
+        <div class="card-plain">
+            <h3 class="mini-title">Per oefening <small>· tik voor de grafiek</small></h3>
+            <div class="theme-switch pg-days" id="pg-days" role="group" aria-label="Trainingsdag"></div>
+            <ul class="pg-ex" id="pg-ex"></ul>
+        </div>
+    </section>
+
     <!-- INSTELLINGEN -->
     <section id="instellingen" class="day-section">
         <div class="day-header">
@@ -2376,7 +2457,7 @@
             </div>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie 0b8f2d68 · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 5d64f8d5 · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -3528,6 +3609,387 @@
     renderWeek();
     // refresh the sheet overview quietly when it is older than 10 minutes
     if (configured() && (!overview || Date.now() - overview.at > 10 * 60 * 1000)) { syncNow(true); }
+
+    // ---------- progress page ----------
+    // Everything comes from the logbook and weighings on this phone; nothing is fetched.
+    var PG_DAYS = [["tab1", "Dag 1"], ["tab2", "Dag 2"], ["tab3", "Dag 3"], ["tab4", "Dag 4"], ["tab8", "Buik"]];
+    var WD_SHORT = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+    var pgDay = null, pgOpen = null, pgMode = {};
+    var SVGNS = "http://www.w3.org/2000/svg";
+    function svgEl(tag, attrs, parent) {
+        var e = document.createElementNS(SVGNS, tag);
+        Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+        if (parent) { parent.appendChild(e); }
+        return e;
+    }
+    function num(v) {
+        var n = parseFloat(String(v === undefined || v === null ? "" : v).replace(",", "."));
+        return isFinite(n) ? n : 0;
+    }
+    function nl(n) { return String(Math.round(n * 10) / 10).replace(".", ","); }
+    function dateOf(iso) { var p = iso.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+    function dayMonth(iso) { return dateOf(iso).toLocaleDateString("nl-NL", { day: "numeric", month: "short" }).replace(".", ""); }
+    function addDays(iso, n) {
+        var d = dateOf(iso);
+        d.setDate(d.getDate() + n);
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
+    // one point per training date: heaviest weight, reps at that weight, all reps, longest set
+    function sessionsOf(box) {
+        var id = box.dataset.ex, byDate = {};
+        (data[id] || []).forEach(function (e) { if (hasDone(e) && current(id, e)) { byDate[e.date] = e; } });
+        return Object.keys(byDate).sort().map(function (d) {
+            var e = byDate[d], done = e.sets.filter(function (s) { return s && s.done; });
+            var kg = Math.max.apply(null, done.map(function (s) { return num(s.kg); }));
+            return {
+                date: d, kg: kg, text: describe(e),
+                reps: done.reduce(function (t, s) { return t + num(s.reps); }, 0),
+                best: Math.max.apply(null, done.map(function (s) { return num(s.reps); })),
+                atTop: done.filter(function (s) { return num(s.kg) === kg; }).reduce(function (t, s) { return t + num(s.reps); }, 0)
+            };
+        });
+    }
+    function metricOf(box, list) {
+        var weighted = list.some(function (s) { return s.kg > 0; }), secs = box.dataset.unit === "s";
+        var mode = weighted ? (pgMode[box.dataset.ex] || "kg") : (secs ? "best" : "reps");
+        return {
+            weighted: weighted, mode: mode,
+            unit: mode === "kg" ? "kg" : secs ? "s" : "reps",
+            title: mode === "kg" ? "Zwaarste gewicht per training (kg)"
+                : secs ? "Langste set per training (seconden)"
+                : "Herhalingen per training, alle sets samen" + (box.dataset.side === "1" ? " (per kant)" : "") +
+                    (weighted ? ". Zakt even als je zwaarder gaat." : ""),
+            value: function (s) { return mode === "kg" ? s.kg : mode === "best" ? s.best : s.reps; }
+        };
+    }
+    function arrow(d, unit) { return d ? (d > 0 ? "↑ " : "↓ ") + nl(Math.abs(d)) + " " + unit : "gelijk"; }
+    // [now, change since the first time]
+    function changeText(box, list) {
+        if (!list.length) { return ["—", ""]; }
+        var first = list[0], last = list[list.length - 1], m = metricOf(box, list);
+        if (m.weighted) {
+            var now = nl(last.kg) + " kg";
+            if (list.length < 2) { return [now, "1e keer"]; }
+            // same weight: double progression shows in the reps
+            return [now, last.kg !== first.kg ? arrow(last.kg - first.kg, "kg") : arrow(last.atTop - first.atTop, "reps")];
+        }
+        var unit = box.dataset.unit === "s" ? "s" : "reps", v = m.value(last);
+        return [nl(v) + " " + unit, list.length < 2 ? "1e keer" : arrow(v - m.value(first), unit)];
+    }
+    function niceTicks(lo, hi, count, integer) {
+        if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+        var raw = (hi - lo) / count, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), step = mag;
+        [1, 2, 2.5, 5, 10].some(function (k) { step = k * mag; return step >= raw; });
+        if (integer) { step = Math.max(1, Math.round(step)); }
+        var a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, out = [];
+        for (var v = a; v <= b + step / 2; v += step) { out.push(Math.round(v * 100) / 100); }
+        return out;
+    }
+    function chartBox(host, label, H) {
+        host.textContent = "";
+        host.className = "chart";
+        var W = Math.max(240, Math.round(host.clientWidth || 320));
+        var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": label }, host);
+        var tip = el("div", "chart-tip");
+        tip.hidden = true;
+        host.appendChild(tip);
+        return { host: host, svg: svg, tip: tip, W: W, H: H };
+    }
+    function placeTip(c, text, px, py) {
+        c.tip.textContent = text;
+        c.tip.hidden = false;
+        var k = c.svg.getBoundingClientRect().width / c.W, w = c.tip.offsetWidth, full = c.W * k;
+        c.tip.style.left = Math.min(Math.max(px * k, w / 2 + 2), full - w / 2 - 2) + "px";
+        var below = py * k < c.tip.offsetHeight + 14;
+        c.tip.classList.toggle("below", below);
+        c.tip.style.top = (below ? py * k + 14 : py * k - 10) + "px";
+    }
+    // tap or hover anywhere on the chart picks the nearest point
+    function attachHover(c, xs, show) {
+        var hit = svgEl("rect", { x: 0, y: 0, width: c.W, height: c.H, fill: "transparent" }, c.svg);
+        function at(ev) {
+            var r = c.svg.getBoundingClientRect(), px = (ev.clientX - r.left) * c.W / r.width, best = 0;
+            xs.forEach(function (x, i) { if (Math.abs(x - px) < Math.abs(xs[best] - px)) { best = i; } });
+            show(best);
+        }
+        hit.addEventListener("pointermove", at);
+        hit.addEventListener("pointerdown", at);
+        hit.addEventListener("pointerleave", function (ev) { if (ev.pointerType === "mouse") { show(-1); } });
+    }
+    // pts: [{d: iso date, v: value, tip: text}], sorted by date
+    function lineChart(host, pts, o) {
+        var c = chartBox(host, o.label, 170), svg = c.svg, W = c.W, H = c.H;
+        var L = 38, R = 14, T = 18, B = 24, pw = W - L - R, ph = H - T - B;
+        var vs = pts.map(function (p) { return p.v; });
+        var lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs), span = hi - lo || Math.max(1, hi * 0.1);
+        var ticks = niceTicks(o.zero ? 0 : Math.max(0, lo - span * 0.2), hi + span * 0.15, 3, o.integer);
+        lo = ticks[0];
+        hi = ticks[ticks.length - 1];
+        var t0 = dateOf(pts[0].d).getTime(), t1 = dateOf(pts[pts.length - 1].d).getTime();
+        if (t1 === t0) { t0 -= 3 * 864e5; t1 += 3 * 864e5; }
+        function x(p) { return L + (dateOf(p.d).getTime() - t0) / (t1 - t0) * pw; }
+        function y(v) { return T + (1 - (v - lo) / (hi - lo)) * ph; }
+        ticks.forEach(function (v) {
+            svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), "class": "grid" }, svg);
+            svgEl("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", "class": "axis-t" }, svg).textContent = nl(v);
+        });
+        // dates: first and last, and one in the middle when there is room
+        var xl = pts.length === 1 ? [[pts[0], "middle"]] : [[pts[0], "start"], [pts[pts.length - 1], "end"]];
+        if (pts.length > 2) {
+            var mid = pts[Math.floor((pts.length - 1) / 2)], mx = x(mid);
+            if (mx - L > 70 && W - R - mx > 70) { xl.push([mid, "middle"]); }
+        }
+        xl.forEach(function (a) {
+            svgEl("text", { x: x(a[0]), y: H - 6, "text-anchor": a[1], "class": "axis-t" }, svg).textContent = dayMonth(a[0].d);
+        });
+        if (pts.length > 1) {
+            svgEl("path", { d: pts.map(function (p, i) { return (i ? "L" : "M") + x(p).toFixed(1) + " " + y(p.v).toFixed(1); }).join(" "), "class": "ln" }, svg);
+        }
+        var many = pts.length > 30;
+        var cross = svgEl("line", { y1: T, y2: T + ph, "class": "cross", visibility: "hidden" }, svg);
+        var dots = pts.map(function (p, i) {
+            return svgEl("circle", { cx: x(p), cy: y(p.v), r: many && i < pts.length - 1 ? 0 : 4, "class": "dot" }, svg);
+        });
+        // the latest value next to its dot, on the side the line does not come from
+        var lp = pts[pts.length - 1], pp = pts[pts.length - 2], ly = y(lp.v);
+        var label = nl(lp.v) + " " + o.unit, under = pp && y(pp.v) < ly - 2 && ly + 22 < T + ph, ty = ly - 10;
+        if (!under && pp) {
+            // keep the text clear of the line under it: the highest point of the line within the text's width
+            var left = x(lp) - label.length * 7.5;
+            pts.forEach(function (p, i) {
+                var q = pts[i + 1];
+                if (x(p) >= left) { ty = Math.min(ty, y(p.v) - 10); }
+                if (q && x(p) < left && x(q) >= left) {
+                    ty = Math.min(ty, y(p.v) + (y(q.v) - y(p.v)) * (left - x(p)) / (x(q) - x(p)) - 6);
+                }
+            });
+            ty = Math.max(ty, 12);
+        }
+        svgEl("text", { x: x(lp), y: under ? ly + 20 : ty, "text-anchor": pts.length === 1 ? "middle" : "end", "class": "val-t" }, svg)
+            .textContent = label;
+        var on = -1;
+        attachHover(c, pts.map(x), function (i) {
+            if (on >= 0) { dots[on].setAttribute("r", many && on < pts.length - 1 ? 0 : 4); }
+            on = i;
+            if (i < 0) { cross.setAttribute("visibility", "hidden"); c.tip.hidden = true; return; }
+            dots[i].setAttribute("r", 6);
+            cross.setAttribute("x1", x(pts[i]));
+            cross.setAttribute("x2", x(pts[i]));
+            cross.setAttribute("visibility", "visible");
+            placeTip(c, pts[i].tip, x(pts[i]), y(pts[i].v));
+        });
+    }
+    function barPath(x, y, w, h, r) {
+        r = Math.min(r, w / 2, h);
+        return "M" + x + " " + (y + h) + "V" + (y + r) + "Q" + x + " " + y + " " + (x + r) + " " + y +
+            "H" + (x + w - r) + "Q" + (x + w) + " " + y + " " + (x + w) + " " + (y + r) + "V" + (y + h) + "Z";
+    }
+    // bars: [{label, v, tip, now}]
+    function barChart(host, bars, o) {
+        var c = chartBox(host, o.label, 150), svg = c.svg, W = c.W, H = c.H;
+        var L = 22, R = 6, T = 10, B = 24, pw = W - L - R, ph = H - T - B;
+        var max = Math.max(o.goal + 1, Math.max.apply(null, bars.map(function (b) { return b.v; })));
+        function y(v) { return T + (1 - v / max) * ph; }
+        for (var v = 0; v <= max; v += 2) {
+            svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), "class": "grid" }, svg);
+            svgEl("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", "class": "axis-t" }, svg).textContent = String(v);
+        }
+        var band = pw / bars.length, bw = Math.max(4, Math.min(28, band - 4));
+        function cx(i) { return L + band * (i + 0.5); }
+        var every = Math.ceil(40 / band);
+        var shapes = bars.map(function (b, i) {
+            if ((bars.length - 1 - i) % every === 0) {
+                svgEl("text", { x: cx(i), y: H - 6, "text-anchor": "middle", "class": "axis-t" }, svg).textContent = b.label;
+            }
+            if (!b.v) { return null; }
+            return svgEl("path", { d: barPath(cx(i) - bw / 2, y(b.v), bw, y(0) - y(b.v), 4), "class": "bar" + (b.now ? " now" : "") }, svg);
+        });
+        svgEl("line", { x1: L, x2: W - R, y1: y(o.goal), y2: y(o.goal), "class": "goal" }, svg);
+        attachHover(c, bars.map(function (b, i) { return cx(i); }), function (i) {
+            shapes.forEach(function (s, n) { if (s) { s.classList.toggle("dim", i >= 0 && n !== i); } });
+            if (i < 0) { c.tip.hidden = true; return; }
+            placeTip(c, bars[i].tip, cx(i), y(Math.max(bars[i].v, 0.4)));
+        });
+    }
+    function spark(vals) {
+        var W = 72, H = 28, svg = svgEl("svg", { viewBox: "0 0 72 28", width: W, height: H, "aria-hidden": "true", "class": "spark" });
+        if (vals.length < 2) {
+            if (vals.length) { svgEl("circle", { cx: W - 4, cy: H / 2, r: 3, "class": "dot" }, svg); }
+            return svg;
+        }
+        var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+        if (hi === lo) { lo -= 1; hi += 1; }
+        var pts = vals.map(function (v, i) { return [4 + i / (vals.length - 1) * (W - 8), 4 + (1 - (v - lo) / (hi - lo)) * (H - 8)]; });
+        svgEl("path", { d: pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" "), "class": "ln" }, svg);
+        var e = pts[pts.length - 1];
+        svgEl("circle", { cx: e[0], cy: e[1], r: 3, "class": "dot" }, svg);
+        return svg;
+    }
+    function tile(label, value, sub) {
+        var t = el("div", "pg-tile");
+        t.appendChild(el("span", "", label));
+        t.appendChild(el("b", "", value));
+        t.appendChild(el("small", "", sub));
+        return t;
+    }
+    function trainingDates() {
+        var train = {}, buik = {};
+        PG_DAYS.forEach(function (d) {
+            dayViews[d[0]].items.forEach(function (it) {
+                var id = it.box.dataset.ex;
+                (data[id] || []).forEach(function (e) { if (hasDone(e)) { (d[0] === "tab8" ? buik : train)[e.date] = true; } });
+            });
+        });
+        return { train: train, buik: buik };
+    }
+    function renderProgress() {
+        var dates = trainingDates(), now = today();
+        // tiles
+        var from = addDays(now, -27);
+        var recent = Object.keys(dates.train).filter(function (d) { return d >= from && d <= now; }).length;
+        var wDates = Object.keys(body.weights).filter(function (d) { return body.weights[d] !== null; }).sort();
+        var heavier = 0, counted = 0;
+        ["tab1", "tab2", "tab3", "tab4"].forEach(function (tab) {
+            dayViews[tab].items.forEach(function (it) {
+                var l = sessionsOf(it.box);
+                if (l.length < 2 || !l.some(function (s) { return s.kg > 0; })) { return; }
+                counted++;
+                if (l[l.length - 1].kg > l[0].kg) { heavier++; }
+            });
+        });
+        var tiles = document.getElementById("pg-tiles");
+        tiles.textContent = "";
+        tiles.appendChild(tile("Trainingen", String(recent), "laatste 4 weken · doel 16"));
+        if (wDates.length) {
+            var wl = +body.weights[wDates[wDates.length - 1]], wf = +body.weights[wDates[0]];
+            tiles.appendChild(tile("Gewicht", nl(wl) + " kg", wDates.length > 1
+                ? (wl - wf > 0 ? "+" : wl - wf < 0 ? "−" : "±") + nl(Math.abs(wl - wf)) + " kg sinds " + dayMonth(wDates[0])
+                : "1e weging"));
+        } else {
+            tiles.appendChild(tile("Gewicht", "—", "nog geen weging"));
+        }
+        tiles.appendChild(tile("Zwaarder", counted ? String(heavier) : "—", counted ? "van " + counted + " oefeningen sinds je 1e keer" : "na 2 keer per oefening"));
+
+        // trainings per week
+        var wk = document.getElementById("pg-weeks"), all = Object.keys(dates.train).concat(Object.keys(dates.buik)).sort();
+        if (!all.length) {
+            wk.className = "";
+            wk.textContent = "";
+            wk.appendChild(el("p", "empty-note", "Nog geen trainingen gelogd. Na je eerste training zie je hier je weken."));
+        } else {
+            var thisMon = mondayOf(now), start = mondayOf(all[0]);
+            // from the first logged week, at most 12 and at least 6 weeks
+            if (start < addDays(thisMon, -7 * 11)) { start = addDays(thisMon, -7 * 11); }
+            if (start > addDays(thisMon, -7 * 5)) { start = addDays(thisMon, -7 * 5); }
+            var bars = [];
+            for (var mon = start; mon <= thisMon; mon = addDays(mon, 7)) {
+                var inWeek = function (set) { return Object.keys(set).filter(function (d) { return mondayOf(d) === mon; }).sort(); };
+                var tr = inWeek(dates.train), bk = inWeek(dates.buik);
+                var tip = "Week van " + dayMonth(mon) + (mon === thisMon ? " (loopt nog)" : "") + "\n" +
+                    (tr.length ? tr.length + (tr.length === 1 ? " training" : " trainingen") + " (" + tr.map(function (d) { return WD_SHORT[dateOf(d).getDay()]; }).join(", ") + ")" : "geen training") +
+                    (bk.length ? "\nbuikspierkwartier " + bk.length + "×" : "");
+                bars.push({ label: dayMonth(mon), v: tr.length, tip: tip, now: mon === thisMon });
+            }
+            barChart(wk, bars, { goal: 4, label: "Trainingen per week, laatste " + bars.length + " weken: " + bars.map(function (b) { return b.v; }).join(", ") });
+        }
+
+        // body weight
+        var wHost = document.getElementById("pg-weight");
+        document.getElementById("pg-weight-sub").textContent = wDates.length > 1 ? "· " + wDates.length + " wegingen" : "";
+        if (wDates.length < 2) {
+            wHost.className = "";
+            wHost.textContent = "";
+            wHost.appendChild(el("p", "empty-note", "Weeg je minstens twee keer (bij Metingen) om je gewicht hier te zien verlopen."));
+        } else {
+            lineChart(wHost, wDates.map(function (d) {
+                return { d: d, v: +body.weights[d], tip: shortDate(d) + "\n" + nl(+body.weights[d]) + " kg" };
+            }), { unit: "kg", label: "Gewicht van " + nl(+body.weights[wDates[0]]) + " naar " + nl(+body.weights[wDates[wDates.length - 1]]) + " kg" });
+        }
+
+        // per exercise
+        if (!pgDay) {
+            var cur = document.querySelector('input[name="tab-group"]:checked');
+            pgDay = autoTab && dayViews[autoTab] ? autoTab : "tab1";
+            if (cur && dayViews[cur.id]) { pgDay = cur.id; }
+        }
+        var sw = document.getElementById("pg-days");
+        sw.textContent = "";
+        PG_DAYS.forEach(function (d) {
+            var b = el("button", "", d[1]);
+            b.type = "button";
+            b.setAttribute("aria-pressed", String(pgDay === d[0]));
+            b.addEventListener("click", function () { pgDay = d[0]; pgOpen = null; renderExList(); renderProgressDays(); });
+            sw.appendChild(b);
+        });
+        renderExList();
+    }
+    function renderProgressDays() {
+        Array.prototype.forEach.call(document.querySelectorAll("#pg-days button"), function (b, i) {
+            b.setAttribute("aria-pressed", String(PG_DAYS[i][0] === pgDay));
+        });
+    }
+    function renderExList() {
+        var ul = document.getElementById("pg-ex");
+        ul.textContent = "";
+        dayViews[pgDay].items.forEach(function (it) {
+            var box = it.box, id = box.dataset.ex, list = sessionsOf(box), m = metricOf(box, list), ch = changeText(box, list);
+            var li = el("li"), btn = el("button", "pg-row");
+            btn.type = "button";
+            var nm = el("span", "nm", exName(box));
+            nm.appendChild(el("small", "", list.length ? list.length + " keer sinds " + dayMonth(list[0].date) : "nog niet gedaan"));
+            btn.appendChild(nm);
+            btn.appendChild(spark(list.map(m.value)));
+            var nw = el("span", "now", ch[0]);
+            nw.appendChild(el("small", "", ch[1]));
+            btn.appendChild(nw);
+            btn.setAttribute("aria-expanded", String(pgOpen === id));
+            btn.disabled = !list.length;
+            btn.addEventListener("click", function () { pgOpen = pgOpen === id ? null : id; renderExList(); });
+            li.appendChild(btn);
+            ul.appendChild(li);
+            if (pgOpen === id && list.length) { exDetail(li, box, list, m); }
+        });
+    }
+    function exDetail(li, box, list, m) {
+        var id = box.dataset.ex, wrap = el("div", "pg-detail");
+        li.appendChild(wrap);
+        if (m.weighted) {
+            var sw = el("div", "theme-switch pg-mode");
+            sw.setAttribute("role", "group");
+            [["kg", "Gewicht"], ["reps", "Herhalingen"]].forEach(function (o) {
+                var b = el("button", "", o[1]);
+                b.type = "button";
+                b.setAttribute("aria-pressed", String(m.mode === o[0]));
+                b.addEventListener("click", function () { pgMode[id] = o[0]; renderExList(); });
+                sw.appendChild(b);
+            });
+            wrap.appendChild(sw);
+        }
+        wrap.appendChild(el("p", "pg-sub", m.title));
+        var host = el("div");
+        wrap.appendChild(host);
+        var suffix = m.weighted ? "" : " " + (box.dataset.unit === "s" ? "s" : "reps");
+        lineChart(host, list.map(function (s) {
+            return { d: s.date, v: m.value(s), tip: shortDate(s.date) + "\n" + s.text + suffix };
+        }), { unit: m.unit, integer: m.unit !== "kg", zero: m.unit !== "kg", label: exName(box) + ": " + m.title });
+        var tbl = el("table", "pg-table"), head = el("tr");
+        head.appendChild(el("th", "", "Datum"));
+        head.appendChild(el("th", "", "Sets"));
+        tbl.appendChild(head);
+        list.slice().reverse().forEach(function (s) {
+            var tr = el("tr");
+            tr.appendChild(el("td", "", shortDate(s.date)));
+            tr.appendChild(el("td", "", s.text + suffix));
+            tbl.appendChild(tr);
+        });
+        wrap.appendChild(tbl);
+    }
+    var pgTab = document.getElementById("tab9"), pgResize = null;
+    pgTab.addEventListener("change", function () { if (pgTab.checked) { renderProgress(); } });
+    window.addEventListener("resize", function () {
+        clearTimeout(pgResize);
+        pgResize = setTimeout(function () { if (pgTab.checked) { renderProgress(); } }, 200);
+    });
 
     // ---------- rest timer ----------
     var timer = document.getElementById("timer");
