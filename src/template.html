@@ -1839,14 +1839,14 @@
             <h3 class="mini-title">Apple Gezondheid &amp; Fitness</h3>
             <p class="settings-text">Na <strong>Einde workout</strong> zet de knop <strong>❤ Opslaan in Apple Gezondheid</strong> je training als krachttraining in Gezondheid en de Fitness-app: begintijd, duur en geschatte calorieën. Daarvoor maak je één keer een opdracht in de Opdrachten-app:</p>
             <ol class="settings-steps">
-                <li>Maak een nieuwe opdracht met de naam <strong>Training loggen</strong> (precies zo geschreven).</li>
-                <li>Zet bij de opdracht-instellingen <em>Ontvang</em> op <strong>Tekst</strong>.</li>
-                <li>Actie <strong>Haal woordenboek op uit invoer</strong> (Get Dictionary from Input), met de opdrachtinvoer.</li>
-                <li>Drie keer <strong>Haal waarde op uit woordenboek</strong> (Get Dictionary Value), voor de sleutels <strong>duur</strong>, <strong>geleden</strong> en <strong>kcal</strong>.</li>
-                <li><strong>Pas datum aan</strong> (Adjust Date): trek <em>geleden</em> minuten af van de huidige datum.</li>
-                <li><strong>Log training</strong> (Log Workout): type <em>Traditionele krachttraining</em>, begin op de aangepaste datum, duur <em>duur</em> minuten, energie <em>kcal</em> kcal.</li>
+                <li>Maak in Shortcuts een nieuwe shortcut met de naam <strong>Training loggen</strong> (precies zo geschreven).</li>
+                <li>Bij <em>ⓘ Details</em>: zet <strong>Show in Share Sheet</strong> aan en laat het blok bovenaan alleen <strong>Text</strong> ontvangen.</li>
+                <li>Actie <strong>Get Dictionary from Input</strong>, met <em>Shortcut Input</em>.</li>
+                <li>Drie keer <strong>Get Dictionary Value</strong>, voor de sleutels <strong>duur</strong>, <strong>geleden</strong> en <strong>kcal</strong> (geef ze met <em>Rename</em> een herkenbare naam).</li>
+                <li><strong>Adjust Date</strong>: <em>Subtract</em> geleden <em>minutes</em> from <em>Current Date</em>.</li>
+                <li><strong>Log Workout</strong>: <em>Traditional Strength Training</em>, start <em>Adjusted Date</em>, duration duur <em>min</em>, energy kcal.</li>
             </ol>
-            <p class="settings-text">De eerste keer vraagt iOS of de opdracht in Gezondheid mag schrijven: kies <strong>Sta toe</strong>.</p>
+            <p class="settings-text">De eerste keer vraagt iOS om toegang tot Health: kies <strong>Allow</strong>.</p>
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Logboek</h3>
