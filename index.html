@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="5d64f8d5">
+    <meta name="tg-build" content="5a4230ab">
     <meta name="theme-color" content="#18181b">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -2430,18 +2430,7 @@
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Apple Gezondheid &amp; Fitness</h3>
-            <p class="settings-text">Bij <strong>Einde workout</strong> zet de gids je training als krachttraining in Gezondheid en de Fitness-app: begintijd, duur en geschatte calorieën. Is het automatisch opslaan hieronder uit, dan doe je het met de knop in de samenvatting. Daarvoor maak je één keer een opdracht in de Opdrachten-app:</p>
-            <ol class="settings-steps">
-                <li>Maak in Shortcuts een nieuwe shortcut met de naam <strong>Training loggen</strong> (precies zo geschreven).</li>
-                <li>Actie <strong>Get Dictionary from Input</strong>: tik op het invoerveld en kies <em>Shortcut Input</em>. Verschijnt er bovenaan een blok <em>Receive … input</em>, laat dat staan.</li>
-                <li><strong>Adjust Date</strong>: <em>Subtract</em> … <em>minutes</em> from <em>Current Date</em>. Kies bij het aantal <em>Dictionary</em> en vul bij <em>Get Value for Key</em> <strong>geleden</strong> in.</li>
-                <li><strong>Log Workout</strong>, type <em>Functional Strength Training</em>:
-                    <em>Date</em> = Adjusted Date,
-                    <em>Duration</em> = Dictionary met key <strong>duur</strong> (minutes),
-                    <em>Calories</em> = Dictionary met key <strong>kcal</strong> (kcal),
-                    <em>Distance</em> = <strong>0</strong>.</li>
-            </ol>
-            <p class="settings-text">De eerste keer vraagt iOS om toegang tot Health: kies <strong>Allow</strong>.</p>
+            <p class="settings-text">Via je shortcut <strong>Training loggen</strong> komt je training als krachttraining in Gezondheid en de Fitness-app.</p>
             <label class="wake-switch">
                 <input type="checkbox" id="health-auto" checked>
                 <span>Automatisch opslaan bij Einde workout<small>Start je shortcut meteen; anders via de knop in de samenvatting</small></span>
@@ -2457,7 +2446,7 @@
             </div>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie 5d64f8d5 · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 5a4230ab · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -2789,11 +2778,25 @@
             }
         }
 
+        // Sets you have not done yet start with last time's weight and reps as real values
+        // (data-auto="prev"), so you only change what differs. A weight you type carries over to the
+        // next sets that are still pre-filled; reps only to sets without reps from last time, since
+        // those are the ones to beat.
+        function carry(i, cls, value) {
+            for (var j = i + 1; j < rows.length; j++) {
+                var inp = rows[j].querySelector(cls), auto = inp && inp.dataset.auto;
+                if (!inp || rows[j].classList.contains("done")) { continue; }
+                if (inp.value && !(auto === "carry" || (auto === "prev" && cls === ".kg"))) { continue; }
+                inp.value = value;
+                inp.dataset.auto = "carry";
+            }
+        }
         Array.prototype.forEach.call(rows, function (row, i) {
             var kg = row.querySelector(".kg");
             var reps = row.querySelector(".reps");
             var btn = row.querySelector(".set-done");
             var ps = prev && (prev.sets[i] || prev.sets[prev.sets.length - 1]);
+            if (ps && !ps.done) { ps = null; }
             if (kg && ps && ps.kg) { kg.placeholder = ps.kg + " kg"; }
             var s = cur && cur.sets[i];
             if (s) {
@@ -2802,6 +2805,17 @@
                 row.classList.toggle("done", !!s.done);
                 btn.setAttribute("aria-pressed", s.done ? "true" : "false");
             }
+            if (!s || !s.done) {
+                if (kg && !kg.value && ps && ps.kg) { kg.value = String(ps.kg).replace(".", ","); kg.dataset.auto = "prev"; }
+                if (!reps.value && ps && ps.reps) { reps.value = ps.reps; reps.dataset.auto = "prev"; }
+            }
+            [[kg, ".kg"], [reps, ".reps"]].forEach(function (f) {
+                if (!f[0]) { return; }
+                f[0].addEventListener("input", function () {
+                    delete f[0].dataset.auto;
+                    if (f[0].value.trim()) { carry(i, f[1], f[0].value.trim()); }
+                });
+            });
 
             function store(done) {
                 var e = todayEntry(id, true);
@@ -2834,6 +2848,10 @@
                     startTimer(+box.dataset.rest, name + " · na set " + (i + 1) + (i + 1 >= sets ? " (laatste)" : ""));
                 }
             });
+        });
+        Array.prototype.forEach.call(rows, function (row, i) {
+            var kg = row.querySelector(".kg");
+            if (kg && kg.value && row.classList.contains("done")) { carry(i, ".kg", kg.value); }
         });
         box.querySelector(".rest-btn").addEventListener("click", function () {
             startTimer(+box.dataset.rest, name);
@@ -3139,7 +3157,7 @@
         var btn = document.getElementById("summary-health");
         btn.textContent = "↻ Opnieuw naar Apple Gezondheid";
         document.getElementById("summary-health-note").textContent = (auto ? "Je training is naar Apple Gezondheid gestuurd via je shortcut \"Training loggen\"." :
-            "De shortcut \"Training loggen\" wordt gestart.") + " Veeg daarna terug naar de gids. Werkt het niet? Kijk bij Instellingen hoe je de shortcut maakt.";
+            "De shortcut \"Training loggen\" wordt gestart.") + " Veeg daarna terug naar de gids.";
         location.href = healthUrl(healthWorkout, Date.now());
     }
     document.getElementById("summary-health").addEventListener("click", function () { sendToHealth(false); });
