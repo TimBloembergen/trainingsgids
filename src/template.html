@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <meta name="tg-build" content="{{version}}">
-    <meta name="theme-color" content="#18181b">
+    <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -13,9 +13,9 @@
     <link rel="manifest" href="manifest.webmanifest">
     <script>
         try {
-            var t = localStorage.getItem("tg:theme");
+            var t = localStorage.getItem("tg:theme") || "dark";
             if (t === "light" || t === "dark") { document.documentElement.setAttribute("data-theme", t); }
-        } catch (e) { /* storage unavailable */ }
+        } catch (e) { document.documentElement.setAttribute("data-theme", "dark"); }
     </script>
     <title>Trainingsgids: 4-Daagse Upper / Lower Split</title>
     <style>
@@ -642,7 +642,8 @@
             width: 1px;
             height: 1px;
         }
-        .anim-box .pause:focus-visible ~ svg {
+        .anim-box .pause:focus-visible ~ svg,
+        .anim-box .pause:focus-visible ~ video {
             outline: 3px solid var(--primary);
             outline-offset: 2px;
             border-radius: 6px;
@@ -652,6 +653,17 @@
             max-width: 340px;
             height: auto;
             display: block;
+        }
+        /* rendered 3D animation (Blender), dark stage baked in */
+        .anim-box video {
+            width: 100%;
+            max-width: 400px;
+            aspect-ratio: 4 / 3;
+            height: auto;
+            display: block;
+            border-radius: 6px;
+            background: #03060d;
+            object-fit: cover;
         }
         .anim-label {
             font-size: 0.8rem;
@@ -2172,8 +2184,8 @@
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) { meta.setAttribute("content", dark ? "#000000" : "#18181b"); }
     }
-    var savedTheme = "auto";
-    try { savedTheme = localStorage.getItem(THEME_KEY) || "auto"; } catch (e) { /* ignore */ }
+    var savedTheme = "dark";  // dark unless you pick Auto or Licht in Instellingen
+    try { savedTheme = localStorage.getItem(THEME_KEY) || "dark"; } catch (e) { /* ignore */ }
     applyTheme(savedTheme);
     Array.prototype.forEach.call(document.querySelectorAll("[data-theme-set]"), function (b) {
         b.addEventListener("click", function () {
@@ -2406,7 +2418,7 @@
         start.type = "button";
         start.addEventListener("click", function () { startSession(tab); });
         card.appendChild(start);
-        card.appendChild(el("p", "legend-note", "Rood in de animatie = de spier die je traint · tik op een animatie om te pauzeren · tik op een oefening voor de uitleg en je sets."));
+        card.appendChild(el("p", "legend-note", "Rood of oranje in de animatie = de spier die je traint · tik op een animatie om te pauzeren · tik op een oefening voor de uitleg en je sets."));
         section.querySelector(".day-header").insertAdjacentElement("afterend", card);
         dayViews[tab] = { items: items, start: start, minutes: minutes(boxes) };
     });
@@ -3105,6 +3117,27 @@
     renderWeek();
     // refresh the sheet overview quietly when it is older than 10 minutes
     if (configured() && (!overview || Date.now() - overview.at > 10 * 60 * 1000)) { syncNow(true); }
+
+    // ---------- rendered animation videos ----------
+    // Play only while visible (the card moves into the sheet, and it saves battery); the checkbox
+    // pauses it like the drawn animations, and with "reduce motion" it starts paused.
+    var stillMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    Array.prototype.forEach.call(document.querySelectorAll(".anim-box video"), function (v) {
+        var cb = v.parentNode.querySelector(".pause"), seen = false;
+        v.muted = true;
+        function sync() {
+            var run = seen && (stillMotion ? cb.checked : !cb.checked);
+            if (run) { var pr = v.play(); if (pr && pr.catch) { pr.catch(function () { /* not allowed yet */ }); } }
+            else { v.pause(); }
+        }
+        cb.addEventListener("change", sync);
+        if ("IntersectionObserver" in window) {
+            new IntersectionObserver(function (es) { seen = es[0].isIntersecting; sync(); }).observe(v);
+        } else {
+            seen = true;
+            sync();
+        }
+    });
 
     // ---------- progress page ----------
     // Everything comes from the logbook and weighings on this phone; nothing is fetched.

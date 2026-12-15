@@ -11,6 +11,7 @@ View it on GitHub Pages: https://timbloembergen.github.io/trainingsgids/
 - `src/template.html`: the page text and styles, with an `{{anim:<id>}}` placeholder per exercise.
 - `tools/exercises.py`: the key poses, tempo and highlighted muscles of each exercise.
 - `tools/rig.py`: the figure (shapes, joints, inverse kinematics) and the SVG/CSS output.
+- `media/<id>.mp4`: a rendered 3D animation that replaces the drawn one for that exercise (see `tools/blender/README.md`).
 
 ```bash
 python3 tools/build.py            # writes index.html
@@ -20,7 +21,9 @@ tools/shoot.sh <id> ...           # renders debug/<id>.png with headless Chrome
 
 The home-screen icon (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) is drawn by `python3 tools/icon.py` (needs Pillow); `manifest.webmanifest` names the app.
 
-The animations are plain SVG with CSS keyframes, without JavaScript, so the page also works offline and in the iOS Files preview. Tap an animation to pause it. With "reduce motion" turned on, animations start paused.
+The drawn animations are plain SVG with CSS keyframes, without JavaScript, so they also work offline and in the iOS Files preview. Rendered videos are loaded from `media/` and play only while visible. Tap an animation to pause it. With "reduce motion" turned on, animations start paused.
+
+The guide opens in dark mode; Instellingen > Weergave can switch to Auto (follow the phone) or Licht.
 
 ## Logbook and Google Sheet
 
