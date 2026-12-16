@@ -77,6 +77,42 @@ MUSCLES = {
     * smooth(-0.25, -0.55, n.y),
 }
 
+
+def _seg(p, a, b):
+    """Position along a limb segment (0 at a, 1 at b) and distance from its axis; p mirrored to +X."""
+    q = Vector((abs(p.x), p.y, p.z))
+    a, b = Vector(a), Vector(b)
+    ab = b - a
+    u = (q - a).dot(ab) / ab.length_squared
+    return u, (q - (a + ab * u)).length
+
+
+_SH, _ELB, _WR = (0.175, 0.015, 1.375), (0.29, 0.03, 1.08), (0.37, -0.03, 0.865)
+
+
+def _upperarm(p, n, ax, facing):
+    u, r = _seg(p, _SH, _ELB)
+    return band(u, 0.1, 0.22, 0.8, 0.92) * (1 - smooth(0.075, 0.1, r)) * smooth(-0.15, 0.35, facing)
+
+
+def _deltcap(p, n, ax):
+    d = (Vector((ax, p.y, p.z)) - Vector((0.19, 0.012, 1.335))).length
+    return (1 - smooth(0.075, 0.105, d)) * smooth(0.13, 0.16, ax) * smooth(1.2, 1.25, p.z) * smooth(-0.6, -0.2, n.z)
+
+
+MUSCLES.update({
+    "deltsall": _deltcap,
+    "reardelts": lambda p, n, ax: _deltcap(p, n, ax) * smooth(-0.05, 0.35, n.y),
+    "biceps": lambda p, n, ax: _upperarm(p, n, ax, -n.y),
+    "forearm": lambda p, n, ax: band(_seg(p, _ELB, _WR)[0], -0.08, 0.05, 0.6, 0.78)
+    * (1 - smooth(0.06, 0.085, _seg(p, _ELB, _WR)[1])) * smooth(-0.4, 0.2, -n.y + 0.5 * _side(p, n)),
+    "upperback": lambda p, n, ax: band(p.z, 1.16, 1.22, 1.44, 1.5) * (1 - smooth(0.12, 0.16, ax))
+    * smooth(0.25, 0.55, n.y) * smooth(0.02, 0.05, p.y),
+    "lats": lambda p, n, ax: band(p.z, 0.98, 1.04, 1.24, 1.3)
+    * band(ax, 0.03 + 0.25 * (p.z - 1.0), 0.06 + 0.25 * (p.z - 1.0), 0.17, 0.2)
+    * smooth(0.15, 0.45, 0.7 * n.y + 0.7 * _side(p, n)) * smooth(-0.04, 0.0, p.y),
+})
+
 # ---------------- skeleton ----------------
 BONES = [  # name, head, tail, parent, z-hint for roll
     ("pelvis", "root", "spine", None, (0, -1, 0)),
@@ -209,6 +245,8 @@ def setup(hl, lights_at=(0, 0.3, 0.8)):
         REST3[b.name] = b.matrix_local.to_3x3()
         LEN[b.name] = b.length
 
+    if os.environ.get("HL"):   # e.g. HL=lats,biceps to check masks
+        hl = {k: 1.0 for k in os.environ["HL"].split(",")}
     attr = body.data.attributes.new("hl", "FLOAT", "POINT")
     fns = [(MUSCLES[k], w) for k, w in hl.items()]
     for v in body.data.vertices:
@@ -303,6 +341,47 @@ def dumbbell(name, size=1.0):
     for p in parts:
         p.parent = root
     return root
+
+
+SEAT_TOP, HINGE_Y = 0.42, 0.14
+
+
+def adjustable_bench(back_deg, seat_deg=15, back_len=0.86):
+    """The adjustable bench (as in press.py): seat in front of the hinge, backrest rising towards +Y.
+    Returns (D up the backrest, NRM out of the backrest)."""
+    inc, tilt = math.radians(back_deg), math.radians(seat_deg)
+    D = Vector((0, math.cos(inc), math.sin(inc)))
+    NRM = Vector((0, -math.sin(inc), math.cos(inc)))
+    box("seat", (0.3, 0.36, 0.07), (0, HINGE_Y - 0.17, SEAT_TOP - 0.035 + 0.17 * math.sin(tilt)), rot=(-tilt, 0, 0),
+        bevel=0.025)
+    box("back", (0.28, back_len, 0.07), Vector((0, HINGE_Y, SEAT_TOP)) + D * (back_len / 2 + 0.01) - NRM * 0.035,
+        rot=(inc, 0, 0),
+        bevel=0.025)
+    tube((0, -0.55, 0.04), (0, 0.95, 0.04), 0.03, "frame")
+    tube((-0.25, -0.55, 0.03), (0.25, -0.55, 0.03), 0.03, "frame")
+    tube((-0.25, 0.95, 0.03), (0.25, 0.95, 0.03), 0.03, "frame")
+    tube((0, -0.05, 0.04), (0, -0.05, SEAT_TOP - 0.07), 0.028, "frame")
+    tube((0, 0.62, 0.04), Vector((0, HINGE_Y, SEAT_TOP)) + D * 0.36 - NRM * 0.07, 0.025, "frame")
+    return D, NRM
+
+
+def flat_bench(y0, y1, top=0.44):
+    """Flat bench along Y from y0 to y1 with the pad top at `top`."""
+    box("pad", (0.28, y1 - y0, 0.07), (0, (y0 + y1) / 2, top - 0.035), bevel=0.025)
+    tube((0, y0 + 0.05, 0.04), (0, y1 - 0.05, 0.04), 0.03, "frame")
+    for y in (y0 + 0.05, y1 - 0.05):
+        tube((-0.25, y, 0.03), (0.25, y, 0.03), 0.03, "frame")
+    for y in (y0 + 0.2, y1 - 0.2):
+        tube((0, y, 0.04), (0, y, top - 0.07), 0.028, "frame")
+
+
+def seated_legs(P, feet_y=-0.42, width=0.24, knee_out=0.4):
+    """Feet flat on the floor in front of the bench, knees over the feet and a little out."""
+    for s, sx in SIDES:
+        ankle = Vector((sx * width, feet_y, 0.085))
+        fwd = Vector((sx * 0.25, -1, 0)).normalized()
+        ball = ankle + fwd * 0.15 + Vector((0, 0, -0.06))
+        P.leg(s, ankle, Vector((sx * knee_out, -0.6, 1)), ball, ball + fwd * 0.075)
 
 
 def place_db(db, centre, handle_dir, up=None):
@@ -402,8 +481,31 @@ class Pose:
         elb = Vector(elbow) if elbow is not None else two_bone(sh, wrist, l1, l2, sh + Vector(pole))
         bend = (wrist - elb).normalized() - Vector(pole).normalized() * 0.5
         self.orient("upperarm." + s, sh, elb - sh, z=bend)
-        self.orient("forearm." + s, elb, wrist - elb, x=sx * Vector(fore_palm if fore_palm is not None else palm))
-        self.orient("hand." + s, wrist, hand_dir, x=sx * Vector(palm))
+        # a wrist can only bend so far: turn the hand back towards the forearm line if asked for more
+        fa = (wrist - elb).normalized()
+        hand_dir, palm = Vector(hand_dir).normalized(), Vector(palm)
+        ang = math.degrees(fa.angle(hand_dir))
+        if ang > MAX_WRIST_BEND:
+            q = fa.rotation_difference(hand_dir)
+            new = Quaternion().slerp(q, MAX_WRIST_BEND / ang) @ fa
+            corr = hand_dir.rotation_difference(new)
+            hand_dir, palm = new, corr @ palm
+        self.orient("hand." + s, wrist, hand_dir, x=sx * palm)
+        turn = self.twist_forearm(s, elb, wrist)
+        # a (nearly) straight arm can turn at the shoulder instead: roll the upper arm to take the turn
+        flex = math.degrees((elb - sh).angle(wrist - elb)) if (wrist - elb).length > 1e-4 else 0.0
+        w = min(max((40.0 - flex) / 25.0, 0.0), 1.0)
+        if w > 0 and abs(turn) > math.radians(5):
+            ua = (elb - sh).normalized()
+            z0 = self.axes("upperarm." + s).col[2]
+            best = None
+            for sgn in (1, -1):
+                self.orient("upperarm." + s, sh, ua, z=Matrix.Rotation(sgn * w * turn, 3, ua) @ z0)
+                t2 = self.twist_forearm(s, elb, wrist)
+                if best is None or abs(t2) < abs(best[0]):
+                    best = (t2, sgn)
+            self.orient("upperarm." + s, sh, ua, z=Matrix.Rotation(best[1] * w * turn, 3, ua) @ z0)
+            self.twist_forearm(s, elb, wrist)
         hrot = self.W["hand." + s][0]
         RF = REST3["fingers." + s]
         self.place("fingers." + s, hrot @ RF @ Matrix.Rotation(math.radians(-sx * curl[0]), 3, "Z") @ RF.inverted(),
@@ -413,6 +515,28 @@ class Pose:
         self.place("fingers2." + s, frot @ RF2 @ Matrix.Rotation(math.radians(-sx * curl[1]), 3, "Z") @ RF2.inverted(),
                    self.tail("fingers." + s))
         return elb
+
+    def _carried(self, parent, child, y):
+        """The child's world axes if it kept its rest roll relative to `parent`, swung so its Y lies along y."""
+        M = self.axes(parent) @ REST3[parent].inverted() @ REST3[child]
+        return (M.col[1].rotation_difference(y)).to_matrix() @ M
+
+    def twist_forearm(self, s, elb, wrist):
+        """One forearm bone has to absorb the turn between elbow (a hinge) and hand: give it half of the turn,
+        so neither the elbow nor the wrist twists the skin into a kink. Also keeps the numbers for check()."""
+        y = (wrist - elb).normalized()
+        xe = self._carried("upperarm." + s, "forearm." + s, y).col[0]        # no twist at the elbow
+        Mh = self.axes("hand." + s)
+        xw = ((Mh @ REST3["hand." + s].inverted() @ REST3["forearm." + s]).col[1].rotation_difference(y)).to_matrix() \
+            @ (Mh @ REST3["hand." + s].inverted() @ REST3["forearm." + s])
+        xw = xw.col[0]                                                       # no twist at the wrist
+        turn = math.atan2(y.dot(xe.cross(xw)), xe.dot(xw))
+        x = Matrix.Rotation(turn * TWIST_SHARE, 3, y) @ xe
+        self.orient("forearm." + s, elb, y, x=x)
+        bend = math.degrees(y.angle(Mh.col[1]))
+        self.armstat = getattr(self, "armstat", {})
+        self.armstat[s] = (abs(math.degrees(turn * TWIST_SHARE)), abs(math.degrees(turn * (1 - TWIST_SHARE))), bend)
+        return turn
 
     def grip(self, s, sx):
         """Centre of a dumbbell handle held in this hand, and the handle direction (thumb side)."""
@@ -464,6 +588,121 @@ def timeline(timing):
     return frames, at
 
 
+def seg_dist(p1, q1, p2, q2):
+    """Shortest distance between segments p1-q1 and p2-q2."""
+    d1, d2, r = q1 - p1, q2 - p2, p1 - p2
+    a, e, f = d1.dot(d1), d2.dot(d2), d2.dot(r)
+    c, b = d1.dot(r), d1.dot(d2)
+    den = a * e - b * b
+    s = min(max((b * f - c * e) / den, 0), 1) if den > 1e-9 else 0.0
+    t = (b * s + f) / e
+    if t < 0:
+        t, s = 0.0, min(max(-c / a, 0), 1)
+    elif t > 1:
+        t, s = 1.0, min(max((b - c) / a, 0), 1)
+    return ((p1 + d1 * s) - (p2 + d2 * t)).length
+
+
+def capsules(P):
+    """(name, a, b, radius) per body part, from the posed bones; joints near the trunk are trimmed."""
+    out = []
+    pel, neck = P.W["pelvis"], P.W["neck"]
+    for s, off in (("L", 0.06), ("R", -0.06)):
+        out.append(("torso." + s, pel[1] + P.axes("pelvis") @ Vector((-off, 0, 0)) + P.axes("pelvis") @ Vector((0, -0.02, 0)),
+                    neck[1] + P.axes("chest") @ Vector((-off, 0, 0)) - P.axes("chest") @ Vector((0, 0.14, 0)), 0.1))
+    h0, h1 = P.W["head"][1], P.tail("head")
+    out.append(("head", h0.lerp(h1, 0.3), h0.lerp(h1, 0.6), 0.085))
+    for s, _ in SIDES:
+        for bone, r, trim in (("upperarm", 0.042, 0.3), ("forearm", 0.036, 0.0), ("hand", 0.028, 0.0),
+                              ("thigh", 0.068, 0.3), ("shin", 0.048, 0.0), ("foot", 0.035, 0.0)):
+            n = bone + "." + s
+            a, b = P.W[n][1], P.tail(n)
+            out.append((n, a.lerp(b, trim), b, r))
+    return out
+
+
+def _skip_pairs():
+    pairs = set()
+    for s in "LR":
+        for a, b in (("upperarm", "forearm"), ("forearm", "hand"), ("thigh", "shin"), ("shin", "foot")):
+            pairs.add(frozenset((a + "." + s, b + "." + s)))
+    return pairs
+
+
+SKIP_PAIRS = _skip_pairs()
+MAX_WRIST_BEND = 60   # degrees; more than this looks broken
+ARM_LIMITS = (55, 55, 65)   # max elbow twist, wrist twist, wrist bend (degrees) before it looks kinked
+TWIST_SHARE = 0.5  # part of the forearm turn taken at the elbow (the rest at the wrist)
+LIMB_TOL = 0.015   # skin pressed against skin is fine; more than this counts as going through
+
+
+def check(solve, frames, at, step=2):
+    """Print how deep the dumbbell weights go into the body (hands and fingers excluded), per frame."""
+    from mathutils.bvhtree import BVHTree
+    body.modifiers["Multires"].levels = 0
+    groups = {g.index: g.name for g in body.vertex_groups}
+    owner = []
+    for v in body.data.vertices:
+        best = max(v.groups, key=lambda g: g.weight, default=None)
+        owner.append(groups.get(best.group, "?") if best else "?")
+    bells = [o for o in bpy.data.objects if o.parent and o.parent.name.startswith("db")
+             and o.data.materials and o.data.materials[0].name.startswith("iron")]
+    worst, arm_worst = {}, {}
+    for f in range(0, frames, step):
+        P = Pose(); solve(P, at(f)); apply(P)
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = body.evaluated_get(dg)
+        me = ev.to_mesh()
+        cos_now = [v.co.copy() for v in me.vertices]
+        polys = [tuple(p.vertices) for p in me.polygons]
+        tree = BVHTree.FromPolygons(cos_now, polys)
+        ev.to_mesh_clear()
+        hits = {}
+        # limbs through the body or each other: capsules around the bones
+        caps = capsules(P)
+        for i, (na, a0, a1, ra) in enumerate(caps):
+            for nb, b0, b1, rb in caps[i + 1:]:
+                if frozenset((na, nb)) in SKIP_PAIRS or na.split(".")[0] == nb.split(".")[0] == "torso":
+                    continue
+                d = seg_dist(a0, a1, b0, b1)
+                over = ra + rb - d - LIMB_TOL
+                if over > 0:
+                    k = (na, nb)
+                    hits[k] = max(hits.get(k, 0), over)
+        for o in bells:
+            mw = o.matrix_world
+            pts = [mw @ v.co for v in o.data.vertices]
+            c = sum(pts, Vector()) / len(pts)
+            pts += [c] + [c.lerp(p, 0.5) for p in pts]
+            for p in pts:
+                loc, nrm, idx, dist = tree.find_nearest(p)
+                if loc is None or (p - loc).dot(nrm) >= 0:
+                    continue
+                part = owner[polys[idx][0]]
+                if part.startswith(("hand", "fingers")):
+                    continue
+                key = (o.parent.name, part)
+                hits[key] = max(hits.get(key, 0), dist)
+        for s_, st in getattr(P, "armstat", {}).items():
+            for i, lim in enumerate((ARM_LIMITS)):
+                key = ("arm." + s_, ("elbow-twist", "wrist-twist", "wrist-bend")[i])
+                if st[i] > arm_worst.get(key, (0,))[0]:
+                    arm_worst[key] = (st[i], f, at(f), lim)
+        for k, d in hits.items():
+            if d > worst.get(k, (0,))[0]:
+                worst[k] = (d, f, at(f))
+    for (a, b), (d, f, t) in sorted(worst.items(), key=lambda kv: -kv[1][0]):
+        if d >= 0.003:
+            print("CHECK %-10s in %-10s %3.0f mm  (frame %d, t=%.2f)" % (a, b, d * 1000, f, t))
+    bad_arm = False
+    for (a, b), (d, f, t, lim) in sorted(arm_worst.items()):
+        flag = d > lim
+        bad_arm |= flag
+        print("ARM   %-7s %-12s %4.0f deg%s  (frame %d, t=%.2f)" % (a, b, d, "  <-- TOO MUCH" if flag else "", f, t))
+    print("CHECK DONE", "ok" if all(v[0] < 0.003 for v in worst.values()) and not bad_arm else "")
+
+
 def run(solve, timing, prefix="f"):
     frames, at = timeline(timing)
     if os.environ.get("WB"):
@@ -486,6 +725,8 @@ def run(solve, timing, prefix="f"):
     if MODE == "none":
         for t in (0, 1):
             P = Pose(); solve(P, t); apply(P)
+    elif MODE == "check":
+        check(solve, frames, at)
     elif MODE == "still":
         for t in (ARGV[2:] or ["0", "1"]):
             render(float(t), os.path.join(OUT, "%s_t%03d.png" % (prefix, round(float(t) * 100))))

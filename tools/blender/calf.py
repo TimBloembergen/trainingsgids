@@ -5,10 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import scene as S
 from mathutils import Vector
 
-HL = {"calves": 1.0}
-if os.environ.get("HL"):   # e.g. HL=quads,hams to check a mask
-    HL = {k: 1.0 for k in os.environ["HL"].split(",")}
-S.setup(hl=HL, lights_at=(0, 0.0, 0.9))
+S.setup(hl={"calves": 1.0}, lights_at=(0, 0.0, 0.9))
 S.camera((-2.75, 1.1, 1.05), (0, 0.0, 0.86), lens=40)
 DB = {s: S.dumbbell("db" + s) for s, _ in S.SIDES}
 
@@ -34,7 +31,7 @@ def solve(P, t):
         ankle, ball, toe = feet[s]
         P.leg(s, ankle, Vector((0, -1, 0)), ball, toe, foot_up=Vector((0, -math.sin(lift), math.cos(lift))))
         sh = P.tail("clav." + s)
-        wrist = Vector((sx * 0.26, sh.y + 0.0, sh.z - 0.54))
+        wrist = Vector((sx * 0.29, sh.y + 0.0, sh.z - 0.53))
         P.hang_arm(s, sx, wrist, palm=Vector((-sx, 0, 0)), db=DB[s])
 
 

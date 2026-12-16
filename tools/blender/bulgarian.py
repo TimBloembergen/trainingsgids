@@ -36,7 +36,7 @@ def solve(P, t):
           foot_up=Vector((0, 0.3, -1)))
     for s, sx in S.SIDES:
         sh = P.tail("clav." + s)
-        wrist = Vector((sx * 0.25, sh.y + 0.01, sh.z - 0.54))
+        wrist = Vector((sx * 0.29, sh.y + 0.01, sh.z - 0.53))
         P.hang_arm(s, sx, wrist, palm=Vector((-sx, 0, 0)), db=DB[s])
 
 

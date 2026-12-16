@@ -10,7 +10,7 @@ S.camera((-2.6, -1.75, 1.1), (0, -0.02, 0.74), lens=40)
 DB = S.dumbbell("db", size=1.15)
 
 
-def goblet_hold(P, centre_rest=(0, -0.185, 1.13)):
+def goblet_hold(P, centre_rest=(0, -0.215, 1.14)):
     """Dumbbell upright in front of the chest (carried with the chest), palms cupped under the top bell."""
     rot = P.W["chest"][0]
     c = P.chest_point(centre_rest)

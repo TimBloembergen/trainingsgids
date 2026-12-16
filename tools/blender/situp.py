@@ -1,4 +1,4 @@
-# Decline sit-up on the bench: feet hooked under the roller, arms crossed on the chest, roll up and down.
+# Decline sit-up on the bench: feet hooked under the roller, hands behind the ears, roll up and down.
 # Run: xvfb-run -a blender -b --python tools/blender/situp.py -- <out_dir> still 0 1 | anim
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -8,7 +8,7 @@ from mathutils import Vector, Matrix
 S.setup(hl={"abs": 1.0}, lights_at=(0, 0.05, 0.6))
 S.camera((-2.45, -1.0, 1.35), (0, 0.0, 0.64), lens=38)
 
-DEC = math.radians(18)                                # backrest declines towards the head
+DEC = math.radians(15)                                # backrest declines towards the head
 D = Vector((0, math.cos(DEC), -math.sin(DEC)))        # along the pad, towards the head
 N = Vector((0, math.sin(DEC), math.cos(DEC)))         # out of the pad
 A = Vector((0, -0.25, 0.62))                          # top of the pad at its high (feet) end
@@ -30,15 +30,15 @@ F0 = Matrix((S.X, -N, D)).transposed()                 # rest axes -> lying on t
 HIPC = A + D * 0.13 + N * 0.105
 
 
-def crossed_arms(P):
-    """Arms crossed on the chest, each hand on the opposite shoulder; the left arm on top."""
-    rot = P.W["chest"][0]
-    back = rot @ S.Y
-    for s, sx, z, y in (("R", -1, 1.21, -0.125), ("L", 1, 1.26, -0.155)):
-        wrist = P.chest_point((-sx * 0.1, y, z))
-        hand_dir = rot @ Vector((-sx, 0.15, 0.35))
-        pole = rot @ Vector((sx * 0.4, -0.3, -1))
-        P.arm(s, sx, wrist, pole, hand_dir, palm=back, curl=(25, 30))
+def hands_behind_ears(P):
+    """Fingertips behind the ears, elbows out to the sides."""
+    rot, h = P.W["head"]
+    at = lambda p: h + rot @ (Vector(p) - Vector(S.J["head"]))
+    for s, sx in S.SIDES:
+        X = rot @ Vector((sx, 0, 0))
+        up, back = rot @ S.Z, rot @ S.Y
+        wrist = at((sx * 0.11, 0.05, 1.56))
+        P.arm(s, sx, wrist, X + back * 0.3, hand_dir=(up * 0.75 + back * 0.6).normalized(), palm=-X, curl=(20, 25))
 
 
 def solve(P, t):
@@ -49,7 +49,7 @@ def solve(P, t):
         fwd = Vector((sx * 0.1, -0.75, -0.65)).normalized()
         ball = ankle + fwd * 0.155
         P.leg(s, ankle, Vector((sx * 0.15, -0.2, 1)), ball, ball + fwd * 0.07, foot_up=Vector((0, -0.65, 0.75)))
-    crossed_arms(P)
+    hands_behind_ears(P)
 
 
 S.run(solve, timing=[(1.2, 1), (0.3, None), (2.5, 0), (0.3, None)], prefix="situp")
