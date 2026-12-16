@@ -7,13 +7,13 @@ import scene as S
 from mathutils import Vector, Matrix
 
 S.setup(hl={"glutes": 1.0, "hams": 0.5}, lights_at=(0, -0.2, 0.4))
-S.camera((-2.5, -0.3, 1.3), (0, -0.25, 0.3), lens=36)
+S.camera((-2.9, -0.45, 1.45), (0, -0.4, 0.35), lens=34)
 TOP = 0.44
 S.flat_bench(-1.55, -0.38, top=TOP)
 DB = S.dumbbell("db", size=1.15)
 D, NRM = Vector((0, 1, 0)), Vector((0, 0, 1))
 F = Matrix((S.X, -NRM, D)).transposed()
-SHY = 0.48           # where the shoulder blades rest on the floor
+SHY = 0.55           # where the shoulder blades rest on the floor
 SPINE = 0.5          # hip centre -> shoulders
 LIFT = 30            # torso angle at the top
 
@@ -31,11 +31,11 @@ def solve(P, t):
     prot = P.W["pelvis"][0]
     belly = prot @ Vector((0, -1, 0))
     toward_head = prot @ S.Z
-    c = hipc + belly * 0.2 + toward_head * 0.12
+    c = hipc + belly * 0.215 + toward_head * 0.08
     S.place_db(DB, c, S.X, up=belly)
     for s, sx in S.SIDES:
         side = Vector((sx, 0, 0))
-        wrist = c + side * 0.06 + belly * 0.05 + toward_head * 0.07
+        wrist = c + side * 0.06 + belly * 0.05 + toward_head * 0.08
         P.arm(s, sx, wrist, side * 0.6 + belly * 0.4, hand_dir=(-toward_head * 0.6 - belly * 0.6).normalized(),
               palm=-belly, curl=(70, 80))
 
