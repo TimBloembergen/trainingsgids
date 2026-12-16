@@ -27,7 +27,7 @@ def solve(P, t):
         X = Vector((sx, 0, 0))
         sh = P.tail("clav." + s)
         l1, l2 = S.LEN["upperarm." + s], S.LEN["forearm." + s]
-        d_top = (S.Z - X * 0.12).normalized()
+        d_top = (S.Z - X * 0.05).normalized()
         d_bot = (X * 0.92 - NRM * 0.12 - D * 0.18).normalized()   # out to the side, elbows at shoulder height
         d = Quaternion().slerp(d_top.rotation_difference(d_bot), t) @ d_top
         elb = sh + d * l1

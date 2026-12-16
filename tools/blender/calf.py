@@ -31,7 +31,7 @@ def solve(P, t):
         ankle, ball, toe = feet[s]
         P.leg(s, ankle, Vector((0, -1, 0)), ball, toe, foot_up=Vector((0, -math.sin(lift), math.cos(lift))))
         sh = P.tail("clav." + s)
-        wrist = Vector((sx * 0.26, sh.y + 0.0, sh.z - 0.54))
+        wrist = Vector((sx * 0.29, sh.y + 0.0, sh.z - 0.53))
         P.hang_arm(s, sx, wrist, palm=Vector((-sx, 0, 0)), db=DB[s])
 
 

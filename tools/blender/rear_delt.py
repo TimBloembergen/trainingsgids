@@ -13,13 +13,13 @@ DB = {s: S.dumbbell("db" + s, size=0.8) for s, _ in S.SIDES}
 
 
 def solve(P, t):
-    P.torso(Vector((0, 0.06, 0.53)), S.rot_x(62), S.rot_x(82), S.rot_x(88), S.rot_x(76), S.rot_x(62))
-    S.seated_legs(P, feet_y=-0.4, width=0.2)
+    P.torso(Vector((0, 0.06, 0.53)), S.rot_x(56), S.rot_x(70), S.rot_x(76), S.rot_x(68), S.rot_x(56))
+    S.seated_legs(P, feet_y=-0.4, width=0.15, knee_out=0.05)
     for s, sx in S.SIDES:
         X = Vector((sx, 0, 0))
         sh = P.tail("clav." + s)
         l1, l2 = S.LEN["upperarm." + s], S.LEN["forearm." + s]
-        d_bot = (-S.Z + X * 0.22 + Vector((0, 0.05, 0))).normalized()
+        d_bot = (-S.Z + X * 0.5 + Vector((0, 0.05, 0))).normalized()
         d_top = (X * 0.97 + S.Z * 0.08).normalized()
         d = Quaternion().slerp(d_bot.rotation_difference(d_top), t) @ d_bot
         elb = sh + d * l1

@@ -11,7 +11,7 @@ S.camera((-2.7, 0.35, 1.45), (0, 0.08, 1.05), lens=40)
 D, NRM = S.adjustable_bench(80, back_len=0.66)   # backrest up to the shoulder blades
 DB = S.dumbbell("db", size=1.0)
 HIPC = Vector((0, 0.05, 0.53))
-FLEX = 145   # elbow bend at the bottom: hands behind the neck
+FLEX = 110   # elbow bend at the bottom: hands behind the neck
 
 
 def solve(P, t):
@@ -19,29 +19,29 @@ def solve(P, t):
     P.torso(HIPC, S.rot_x(-6), r, r, S.rot_x(-2), S.rot_x(4))
     S.seated_legs(P)
     U, fwd = r @ S.Z, r @ Vector((0, -1, 0))
-    elbs, axis_sum, hands = {}, Vector(), {}
+    back = -fwd
+    elbs = {}
     for s, sx in S.SIDES:
         X = r @ Vector((sx, 0, 0))
         sh = P.tail("clav." + s)
-        ua = (U * 0.96 + X * 0.1 + fwd * 0.12).normalized()       # upper arms by the ears, fixed
-        elb = sh + ua * S.LEN["upperarm." + s]
-        # the forearm turns backwards over the elbow (about the side axis) and leans in to meet the other hand
-        fa = Matrix.Rotation(math.radians(-FLEX * t), 3, r @ S.X) @ ua
-        fa = (fa - X * 0.42).normalized()
-        elbs[s] = (elb, fa, X)
+        ua = (U * 0.97 + X * 0.03 + fwd * 0.0).normalized()      # upper arms by the ears, they stay still
+        elbs[s] = sh + ua * S.LEN["upperarm." + s]
+    emid = (elbs["L"] + elbs["R"]) / 2
+    half = (elbs["L"] - elbs["R"]).length / 2
+    # both hands stay together under the top bell; only the forearms hinge backwards over the elbows
+    phi = math.radians(FLEX * t)
+    l2 = S.LEN["forearm.L"]
+    reach = math.sqrt(max(l2 * l2 - (half - 0.05) ** 2, 0.01))
+    axis = (U * math.cos(phi) + back * math.sin(phi)).normalized()
+    hands = emid + axis * reach
+    side = r @ S.X
+    S.place_db(DB, hands - axis * 0.03, axis, up=side.cross(axis))
     for s, sx in S.SIDES:
-        elb, fa, X = elbs[s]
-        wrist = elb + fa * S.LEN["forearm." + s]
-        hands[s] = wrist
-    axis = ((elbs["L"][1] + elbs["R"][1]) / 2).normalized()           # the dumbbell lies along the forearms
-    mid = (hands["L"] + hands["R"]) / 2
-    c = mid + axis * 0.02                                              # handle centre between the palms
-    S.place_db(DB, c - axis * 0.04, axis, up=fwd)
-    for s, sx in S.SIDES:
-        elb, fa, X = elbs[s]
-        palm = (axis * 0.85 - X * 0.5).normalized()
-        hand_dir = (axis * 0.55 - X * 0.7 + fwd.cross(X).normalized() * 0.0).normalized()
-        P.arm(s, sx, hands[s], -fwd, hand_dir=hand_dir, palm=palm, fore_palm=-X, elbow=elb, curl=(60, 70))
+        X = r @ Vector((sx, 0, 0))
+        wrist = hands + X * 0.05 - axis * 0.03
+        palm = (axis * 0.8 - X * 0.6).normalized()
+        hand_dir = (axis * 0.85 - X * 0.5).normalized()
+        P.arm(s, sx, wrist, -fwd, hand_dir=hand_dir, palm=palm, fore_palm=-X, elbow=elbs[s], curl=(60, 70))
 
 
 S.run(solve, timing=[(0.3, None), (2.0, 1), (0.3, None), (1.0, 0)], prefix="tricep")

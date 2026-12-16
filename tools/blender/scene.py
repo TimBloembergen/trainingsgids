@@ -375,13 +375,13 @@ def flat_bench(y0, y1, top=0.44):
         tube((0, y, 0.04), (0, y, top - 0.07), 0.028, "frame")
 
 
-def seated_legs(P, feet_y=-0.42, width=0.24):
+def seated_legs(P, feet_y=-0.42, width=0.24, knee_out=0.4):
     """Feet flat on the floor in front of the bench, knees over the feet and a little out."""
     for s, sx in SIDES:
         ankle = Vector((sx * width, feet_y, 0.085))
         fwd = Vector((sx * 0.25, -1, 0)).normalized()
         ball = ankle + fwd * 0.15 + Vector((0, 0, -0.06))
-        P.leg(s, ankle, Vector((sx * 0.4, -0.6, 1)), ball, ball + fwd * 0.075)
+        P.leg(s, ankle, Vector((sx * knee_out, -0.6, 1)), ball, ball + fwd * 0.075)
 
 
 def place_db(db, centre, handle_dir, up=None):
@@ -543,6 +543,108 @@ def timeline(timing):
     return frames, at
 
 
+def seg_dist(p1, q1, p2, q2):
+    """Shortest distance between segments p1-q1 and p2-q2."""
+    d1, d2, r = q1 - p1, q2 - p2, p1 - p2
+    a, e, f = d1.dot(d1), d2.dot(d2), d2.dot(r)
+    c, b = d1.dot(r), d1.dot(d2)
+    den = a * e - b * b
+    s = min(max((b * f - c * e) / den, 0), 1) if den > 1e-9 else 0.0
+    t = (b * s + f) / e
+    if t < 0:
+        t, s = 0.0, min(max(-c / a, 0), 1)
+    elif t > 1:
+        t, s = 1.0, min(max((b - c) / a, 0), 1)
+    return ((p1 + d1 * s) - (p2 + d2 * t)).length
+
+
+def capsules(P):
+    """(name, a, b, radius) per body part, from the posed bones; joints near the trunk are trimmed."""
+    out = []
+    pel, neck = P.W["pelvis"], P.W["neck"]
+    for s, off in (("L", 0.06), ("R", -0.06)):
+        out.append(("torso." + s, pel[1] + P.axes("pelvis") @ Vector((-off, 0, 0)) + P.axes("pelvis") @ Vector((0, -0.02, 0)),
+                    neck[1] + P.axes("chest") @ Vector((-off, 0, 0)) - P.axes("chest") @ Vector((0, 0.14, 0)), 0.1))
+    h0, h1 = P.W["head"][1], P.tail("head")
+    out.append(("head", h0.lerp(h1, 0.3), h0.lerp(h1, 0.6), 0.085))
+    for s, _ in SIDES:
+        for bone, r, trim in (("upperarm", 0.042, 0.3), ("forearm", 0.036, 0.0), ("hand", 0.028, 0.0),
+                              ("thigh", 0.068, 0.3), ("shin", 0.048, 0.0), ("foot", 0.035, 0.0)):
+            n = bone + "." + s
+            a, b = P.W[n][1], P.tail(n)
+            out.append((n, a.lerp(b, trim), b, r))
+    return out
+
+
+def _skip_pairs():
+    pairs = set()
+    for s in "LR":
+        for a, b in (("upperarm", "forearm"), ("forearm", "hand"), ("thigh", "shin"), ("shin", "foot")):
+            pairs.add(frozenset((a + "." + s, b + "." + s)))
+    return pairs
+
+
+SKIP_PAIRS = _skip_pairs()
+LIMB_TOL = 0.015   # skin pressed against skin is fine; more than this counts as going through
+
+
+def check(solve, frames, at, step=2):
+    """Print how deep the dumbbell weights go into the body (hands and fingers excluded), per frame."""
+    from mathutils.bvhtree import BVHTree
+    body.modifiers["Multires"].levels = 0
+    groups = {g.index: g.name for g in body.vertex_groups}
+    owner = []
+    for v in body.data.vertices:
+        best = max(v.groups, key=lambda g: g.weight, default=None)
+        owner.append(groups.get(best.group, "?") if best else "?")
+    bells = [o for o in bpy.data.objects if o.parent and o.parent.name.startswith("db")
+             and o.data.materials and o.data.materials[0].name.startswith("iron")]
+    worst = {}
+    for f in range(0, frames, step):
+        P = Pose(); solve(P, at(f)); apply(P)
+        bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = body.evaluated_get(dg)
+        me = ev.to_mesh()
+        cos_now = [v.co.copy() for v in me.vertices]
+        polys = [tuple(p.vertices) for p in me.polygons]
+        tree = BVHTree.FromPolygons(cos_now, polys)
+        ev.to_mesh_clear()
+        hits = {}
+        # limbs through the body or each other: capsules around the bones
+        caps = capsules(P)
+        for i, (na, a0, a1, ra) in enumerate(caps):
+            for nb, b0, b1, rb in caps[i + 1:]:
+                if frozenset((na, nb)) in SKIP_PAIRS or na.split(".")[0] == nb.split(".")[0] == "torso":
+                    continue
+                d = seg_dist(a0, a1, b0, b1)
+                over = ra + rb - d - LIMB_TOL
+                if over > 0:
+                    k = (na, nb)
+                    hits[k] = max(hits.get(k, 0), over)
+        for o in bells:
+            mw = o.matrix_world
+            pts = [mw @ v.co for v in o.data.vertices]
+            c = sum(pts, Vector()) / len(pts)
+            pts += [c] + [c.lerp(p, 0.5) for p in pts]
+            for p in pts:
+                loc, nrm, idx, dist = tree.find_nearest(p)
+                if loc is None or (p - loc).dot(nrm) >= 0:
+                    continue
+                part = owner[polys[idx][0]]
+                if part.startswith(("hand", "fingers")):
+                    continue
+                key = (o.parent.name, part)
+                hits[key] = max(hits.get(key, 0), dist)
+        for k, d in hits.items():
+            if d > worst.get(k, (0,))[0]:
+                worst[k] = (d, f, at(f))
+    for (a, b), (d, f, t) in sorted(worst.items(), key=lambda kv: -kv[1][0]):
+        if d >= 0.003:
+            print("CHECK %-10s in %-10s %3.0f mm  (frame %d, t=%.2f)" % (a, b, d * 1000, f, t))
+    print("CHECK DONE", "ok" if all(v[0] < 0.003 for v in worst.values()) else "")
+
+
 def run(solve, timing, prefix="f"):
     frames, at = timeline(timing)
     if os.environ.get("WB"):
@@ -565,6 +667,8 @@ def run(solve, timing, prefix="f"):
     if MODE == "none":
         for t in (0, 1):
             P = Pose(); solve(P, t); apply(P)
+    elif MODE == "check":
+        check(solve, frames, at)
     elif MODE == "still":
         for t in (ARGV[2:] or ["0", "1"]):
             render(float(t), os.path.join(OUT, "%s_t%03d.png" % (prefix, round(float(t) * 100))))

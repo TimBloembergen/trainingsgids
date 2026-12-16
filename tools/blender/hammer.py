@@ -20,8 +20,8 @@ def solve(P, t):
     th = math.radians(CURL * t)
     for s, sx in S.SIDES:
         sh = P.tail("clav." + s)
-        elb = sh + Vector((sx * 0.1, -0.06, -1)).normalized() * S.LEN["upperarm." + s]
-        fa = Vector((sx * 0.12 * math.cos(th), -math.sin(th), -math.cos(th))).normalized()
+        elb = sh + Vector((sx * 0.17, -0.06, -1)).normalized() * S.LEN["upperarm." + s]
+        fa = Vector((sx * 0.24 * math.cos(th), -math.sin(th), -math.cos(th))).normalized()
         wrist = elb + fa * S.LEN["forearm." + s]
         P.arm(s, sx, wrist, Vector((0, 1, 0)), hand_dir=fa, palm=Vector((-sx, 0, 0)), elbow=elb)
         c, h = P.grip(s, sx)
