@@ -77,6 +77,42 @@ MUSCLES = {
     * smooth(-0.25, -0.55, n.y),
 }
 
+
+def _seg(p, a, b):
+    """Position along a limb segment (0 at a, 1 at b) and distance from its axis; p mirrored to +X."""
+    q = Vector((abs(p.x), p.y, p.z))
+    a, b = Vector(a), Vector(b)
+    ab = b - a
+    u = (q - a).dot(ab) / ab.length_squared
+    return u, (q - (a + ab * u)).length
+
+
+_SH, _ELB, _WR = (0.175, 0.015, 1.375), (0.29, 0.03, 1.08), (0.37, -0.03, 0.865)
+
+
+def _upperarm(p, n, ax, facing):
+    u, r = _seg(p, _SH, _ELB)
+    return band(u, 0.1, 0.22, 0.8, 0.92) * (1 - smooth(0.075, 0.1, r)) * smooth(-0.15, 0.35, facing)
+
+
+def _deltcap(p, n, ax):
+    d = (Vector((ax, p.y, p.z)) - Vector((0.19, 0.012, 1.335))).length
+    return (1 - smooth(0.075, 0.105, d)) * smooth(0.13, 0.16, ax) * smooth(1.2, 1.25, p.z) * smooth(-0.6, -0.2, n.z)
+
+
+MUSCLES.update({
+    "deltsall": _deltcap,
+    "reardelts": lambda p, n, ax: _deltcap(p, n, ax) * smooth(-0.05, 0.35, n.y),
+    "biceps": lambda p, n, ax: _upperarm(p, n, ax, -n.y),
+    "forearm": lambda p, n, ax: band(_seg(p, _ELB, _WR)[0], -0.08, 0.05, 0.6, 0.78)
+    * (1 - smooth(0.06, 0.085, _seg(p, _ELB, _WR)[1])) * smooth(-0.4, 0.2, -n.y + 0.5 * _side(p, n)),
+    "upperback": lambda p, n, ax: band(p.z, 1.16, 1.22, 1.44, 1.5) * (1 - smooth(0.12, 0.16, ax))
+    * smooth(0.25, 0.55, n.y) * smooth(0.02, 0.05, p.y),
+    "lats": lambda p, n, ax: band(p.z, 0.98, 1.04, 1.24, 1.3)
+    * band(ax, 0.03 + 0.25 * (p.z - 1.0), 0.06 + 0.25 * (p.z - 1.0), 0.17, 0.2)
+    * smooth(0.15, 0.45, 0.7 * n.y + 0.7 * _side(p, n)) * smooth(-0.04, 0.0, p.y),
+})
+
 # ---------------- skeleton ----------------
 BONES = [  # name, head, tail, parent, z-hint for roll
     ("pelvis", "root", "spine", None, (0, -1, 0)),
@@ -209,6 +245,8 @@ def setup(hl, lights_at=(0, 0.3, 0.8)):
         REST3[b.name] = b.matrix_local.to_3x3()
         LEN[b.name] = b.length
 
+    if os.environ.get("HL"):   # e.g. HL=lats,biceps to check masks
+        hl = {k: 1.0 for k in os.environ["HL"].split(",")}
     attr = body.data.attributes.new("hl", "FLOAT", "POINT")
     fns = [(MUSCLES[k], w) for k, w in hl.items()]
     for v in body.data.vertices:
@@ -303,6 +341,47 @@ def dumbbell(name, size=1.0):
     for p in parts:
         p.parent = root
     return root
+
+
+SEAT_TOP, HINGE_Y = 0.42, 0.14
+
+
+def adjustable_bench(back_deg, seat_deg=15, back_len=0.86):
+    """The adjustable bench (as in press.py): seat in front of the hinge, backrest rising towards +Y.
+    Returns (D up the backrest, NRM out of the backrest)."""
+    inc, tilt = math.radians(back_deg), math.radians(seat_deg)
+    D = Vector((0, math.cos(inc), math.sin(inc)))
+    NRM = Vector((0, -math.sin(inc), math.cos(inc)))
+    box("seat", (0.3, 0.36, 0.07), (0, HINGE_Y - 0.17, SEAT_TOP - 0.035 + 0.17 * math.sin(tilt)), rot=(-tilt, 0, 0),
+        bevel=0.025)
+    box("back", (0.28, back_len, 0.07), Vector((0, HINGE_Y, SEAT_TOP)) + D * (back_len / 2 + 0.01) - NRM * 0.035,
+        rot=(inc, 0, 0),
+        bevel=0.025)
+    tube((0, -0.55, 0.04), (0, 0.95, 0.04), 0.03, "frame")
+    tube((-0.25, -0.55, 0.03), (0.25, -0.55, 0.03), 0.03, "frame")
+    tube((-0.25, 0.95, 0.03), (0.25, 0.95, 0.03), 0.03, "frame")
+    tube((0, -0.05, 0.04), (0, -0.05, SEAT_TOP - 0.07), 0.028, "frame")
+    tube((0, 0.62, 0.04), Vector((0, HINGE_Y, SEAT_TOP)) + D * 0.36 - NRM * 0.07, 0.025, "frame")
+    return D, NRM
+
+
+def flat_bench(y0, y1, top=0.44):
+    """Flat bench along Y from y0 to y1 with the pad top at `top`."""
+    box("pad", (0.28, y1 - y0, 0.07), (0, (y0 + y1) / 2, top - 0.035), bevel=0.025)
+    tube((0, y0 + 0.05, 0.04), (0, y1 - 0.05, 0.04), 0.03, "frame")
+    for y in (y0 + 0.05, y1 - 0.05):
+        tube((-0.25, y, 0.03), (0.25, y, 0.03), 0.03, "frame")
+    for y in (y0 + 0.2, y1 - 0.2):
+        tube((0, y, 0.04), (0, y, top - 0.07), 0.028, "frame")
+
+
+def seated_legs(P, feet_y=-0.42, width=0.24):
+    """Feet flat on the floor in front of the bench, knees over the feet and a little out."""
+    for s, sx in SIDES:
+        ankle = Vector((sx * width, feet_y, 0.085))
+        fwd = Vector((sx * 0.25, -1, 0)).normalized()
+        ball = ankle + fwd * 0.15 + Vector((0, 0, -0.06))
+        P.leg(s, ankle, Vector((sx * 0.4, -0.6, 1)), ball, ball + fwd * 0.075)
 
 
 def place_db(db, centre, handle_dir, up=None):

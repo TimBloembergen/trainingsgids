@@ -5,10 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import scene as S
 from mathutils import Vector
 
-HL = {"calves": 1.0}
-if os.environ.get("HL"):   # e.g. HL=quads,hams to check a mask
-    HL = {k: 1.0 for k in os.environ["HL"].split(",")}
-S.setup(hl=HL, lights_at=(0, 0.0, 0.9))
+S.setup(hl={"calves": 1.0}, lights_at=(0, 0.0, 0.9))
 S.camera((-2.75, 1.1, 1.05), (0, 0.0, 0.86), lens=40)
 DB = {s: S.dumbbell("db" + s) for s, _ in S.SIDES}
 
