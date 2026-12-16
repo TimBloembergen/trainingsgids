@@ -481,8 +481,31 @@ class Pose:
         elb = Vector(elbow) if elbow is not None else two_bone(sh, wrist, l1, l2, sh + Vector(pole))
         bend = (wrist - elb).normalized() - Vector(pole).normalized() * 0.5
         self.orient("upperarm." + s, sh, elb - sh, z=bend)
-        self.orient("forearm." + s, elb, wrist - elb, x=sx * Vector(fore_palm if fore_palm is not None else palm))
-        self.orient("hand." + s, wrist, hand_dir, x=sx * Vector(palm))
+        # a wrist can only bend so far: turn the hand back towards the forearm line if asked for more
+        fa = (wrist - elb).normalized()
+        hand_dir, palm = Vector(hand_dir).normalized(), Vector(palm)
+        ang = math.degrees(fa.angle(hand_dir))
+        if ang > MAX_WRIST_BEND:
+            q = fa.rotation_difference(hand_dir)
+            new = Quaternion().slerp(q, MAX_WRIST_BEND / ang) @ fa
+            corr = hand_dir.rotation_difference(new)
+            hand_dir, palm = new, corr @ palm
+        self.orient("hand." + s, wrist, hand_dir, x=sx * palm)
+        turn = self.twist_forearm(s, elb, wrist)
+        # a (nearly) straight arm can turn at the shoulder instead: roll the upper arm to take the turn
+        flex = math.degrees((elb - sh).angle(wrist - elb)) if (wrist - elb).length > 1e-4 else 0.0
+        w = min(max((40.0 - flex) / 25.0, 0.0), 1.0)
+        if w > 0 and abs(turn) > math.radians(5):
+            ua = (elb - sh).normalized()
+            z0 = self.axes("upperarm." + s).col[2]
+            best = None
+            for sgn in (1, -1):
+                self.orient("upperarm." + s, sh, ua, z=Matrix.Rotation(sgn * w * turn, 3, ua) @ z0)
+                t2 = self.twist_forearm(s, elb, wrist)
+                if best is None or abs(t2) < abs(best[0]):
+                    best = (t2, sgn)
+            self.orient("upperarm." + s, sh, ua, z=Matrix.Rotation(best[1] * w * turn, 3, ua) @ z0)
+            self.twist_forearm(s, elb, wrist)
         hrot = self.W["hand." + s][0]
         RF = REST3["fingers." + s]
         self.place("fingers." + s, hrot @ RF @ Matrix.Rotation(math.radians(-sx * curl[0]), 3, "Z") @ RF.inverted(),
@@ -492,6 +515,28 @@ class Pose:
         self.place("fingers2." + s, frot @ RF2 @ Matrix.Rotation(math.radians(-sx * curl[1]), 3, "Z") @ RF2.inverted(),
                    self.tail("fingers." + s))
         return elb
+
+    def _carried(self, parent, child, y):
+        """The child's world axes if it kept its rest roll relative to `parent`, swung so its Y lies along y."""
+        M = self.axes(parent) @ REST3[parent].inverted() @ REST3[child]
+        return (M.col[1].rotation_difference(y)).to_matrix() @ M
+
+    def twist_forearm(self, s, elb, wrist):
+        """One forearm bone has to absorb the turn between elbow (a hinge) and hand: give it half of the turn,
+        so neither the elbow nor the wrist twists the skin into a kink. Also keeps the numbers for check()."""
+        y = (wrist - elb).normalized()
+        xe = self._carried("upperarm." + s, "forearm." + s, y).col[0]        # no twist at the elbow
+        Mh = self.axes("hand." + s)
+        xw = ((Mh @ REST3["hand." + s].inverted() @ REST3["forearm." + s]).col[1].rotation_difference(y)).to_matrix() \
+            @ (Mh @ REST3["hand." + s].inverted() @ REST3["forearm." + s])
+        xw = xw.col[0]                                                       # no twist at the wrist
+        turn = math.atan2(y.dot(xe.cross(xw)), xe.dot(xw))
+        x = Matrix.Rotation(turn * TWIST_SHARE, 3, y) @ xe
+        self.orient("forearm." + s, elb, y, x=x)
+        bend = math.degrees(y.angle(Mh.col[1]))
+        self.armstat = getattr(self, "armstat", {})
+        self.armstat[s] = (abs(math.degrees(turn * TWIST_SHARE)), abs(math.degrees(turn * (1 - TWIST_SHARE))), bend)
+        return turn
 
     def grip(self, s, sx):
         """Centre of a dumbbell handle held in this hand, and the handle direction (thumb side)."""
@@ -585,6 +630,9 @@ def _skip_pairs():
 
 
 SKIP_PAIRS = _skip_pairs()
+MAX_WRIST_BEND = 60   # degrees; more than this looks broken
+ARM_LIMITS = (55, 55, 65)   # max elbow twist, wrist twist, wrist bend (degrees) before it looks kinked
+TWIST_SHARE = 0.5  # part of the forearm turn taken at the elbow (the rest at the wrist)
 LIMB_TOL = 0.015   # skin pressed against skin is fine; more than this counts as going through
 
 
@@ -599,7 +647,7 @@ def check(solve, frames, at, step=2):
         owner.append(groups.get(best.group, "?") if best else "?")
     bells = [o for o in bpy.data.objects if o.parent and o.parent.name.startswith("db")
              and o.data.materials and o.data.materials[0].name.startswith("iron")]
-    worst = {}
+    worst, arm_worst = {}, {}
     for f in range(0, frames, step):
         P = Pose(); solve(P, at(f)); apply(P)
         bpy.context.view_layer.update()
@@ -636,13 +684,23 @@ def check(solve, frames, at, step=2):
                     continue
                 key = (o.parent.name, part)
                 hits[key] = max(hits.get(key, 0), dist)
+        for s_, st in getattr(P, "armstat", {}).items():
+            for i, lim in enumerate((ARM_LIMITS)):
+                key = ("arm." + s_, ("elbow-twist", "wrist-twist", "wrist-bend")[i])
+                if st[i] > arm_worst.get(key, (0,))[0]:
+                    arm_worst[key] = (st[i], f, at(f), lim)
         for k, d in hits.items():
             if d > worst.get(k, (0,))[0]:
                 worst[k] = (d, f, at(f))
     for (a, b), (d, f, t) in sorted(worst.items(), key=lambda kv: -kv[1][0]):
         if d >= 0.003:
             print("CHECK %-10s in %-10s %3.0f mm  (frame %d, t=%.2f)" % (a, b, d * 1000, f, t))
-    print("CHECK DONE", "ok" if all(v[0] < 0.003 for v in worst.values()) else "")
+    bad_arm = False
+    for (a, b), (d, f, t, lim) in sorted(arm_worst.items()):
+        flag = d > lim
+        bad_arm |= flag
+        print("ARM   %-7s %-12s %4.0f deg%s  (frame %d, t=%.2f)" % (a, b, d, "  <-- TOO MUCH" if flag else "", f, t))
+    print("CHECK DONE", "ok" if all(v[0] < 0.003 for v in worst.values()) and not bad_arm else "")
 
 
 def run(solve, timing, prefix="f"):

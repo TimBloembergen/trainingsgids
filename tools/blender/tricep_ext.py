@@ -24,7 +24,7 @@ def solve(P, t):
     for s, sx in S.SIDES:
         X = r @ Vector((sx, 0, 0))
         sh = P.tail("clav." + s)
-        ua = (U * 0.97 + X * 0.03 + fwd * 0.0).normalized()      # upper arms by the ears, they stay still
+        ua = (U * 0.97 - X * 0.1 + fwd * 0.04).normalized()      # upper arms by the ears, they stay still
         elbs[s] = sh + ua * S.LEN["upperarm." + s]
     emid = (elbs["L"] + elbs["R"]) / 2
     half = (elbs["L"] - elbs["R"]).length / 2
@@ -39,7 +39,7 @@ def solve(P, t):
     for s, sx in S.SIDES:
         X = r @ Vector((sx, 0, 0))
         wrist = hands + X * 0.05 - axis * 0.03
-        palm = (axis * 0.8 - X * 0.6).normalized()
+        palm = (axis * 0.45 - X * 0.9).normalized()
         hand_dir = (axis * 0.85 - X * 0.5).normalized()
         P.arm(s, sx, wrist, -fwd, hand_dir=hand_dir, palm=palm, fore_palm=-X, elbow=elbs[s], curl=(60, 70))
 
