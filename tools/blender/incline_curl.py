@@ -1,5 +1,6 @@
 # Incline dumbbell curl on the bench at 55 degrees: back and head against the backrest, arms hanging straight
-# down (elbows just behind the body), curled up without moving the elbows forward.
+# down (elbows just behind the body), curled up without moving the elbows forward. Little arch in the back and
+# the shoulders a touch forward, so the stretched chest doesn't bulge out.
 # Run: xvfb-run -a blender -b --python tools/blender/incline_curl.py -- <out_dir> still 0 1 | anim
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,16 +18,17 @@ CURL = 112
 
 
 def solve(P, t):
-    P.torso(HIPC, F @ S.rot_x(18), F, F, F @ S.rot_x(6), F @ S.rot_x(14))
+    P.torso(HIPC, F @ S.rot_x(8), F @ S.rot_x(4), F @ S.rot_x(4), F @ S.rot_x(16), F @ S.rot_x(28),
+            clav=lambda s, sx: F @ S.rot_x(12))
     for s, sx in S.SIDES:
-        ank = Vector((sx * 0.15, -0.5, 0.085))
+        ank = Vector((sx * 0.12, -0.5, 0.085))
         fwd = Vector((sx * 0.25, -1, 0)).normalized()
         ball = ank + Vector((fwd.x, fwd.y, -0.38)).normalized() * 0.158
         P.leg(s, ank, Vector((sx * 0.02, -0.6, 1)), ball, ball + fwd * 0.075)
     th = math.radians(CURL * t)
     for s, sx in S.SIDES:
         sh = P.tail("clav." + s)
-        elb = sh + Vector((sx * 0.3, 0.03, -1)).normalized() * S.LEN["upperarm." + s]
+        elb = sh + Vector((sx * 0.33, -0.12, -1)).normalized() * S.LEN["upperarm." + s]
         fa = Vector((sx * 0.3 * math.cos(th) + sx * 0.12, -math.sin(th), -math.cos(th))).normalized()
         palm = Vector((0, -math.cos(th), math.sin(th)))
         wrist = elb + fa * S.LEN["forearm." + s]
