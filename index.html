@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="9a5af874">
+    <meta name="tg-build" content="74494062">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -2628,18 +2628,18 @@
             </form>
         </div>
         <div class="card-plain script-setup" id="script-setup" hidden>
-            <h3 class="mini-title">Script in je sheet: eenmalig bijwerken</h3>
-            <p class="settings-text">Het script in je sheet is een oudere versie. Na deze eenmalige stap werkt het zichzelf bij als de gids een nieuwe versie nodig heeft. Het gemakkelijkst op een computer.</p>
+            <h3 class="mini-title">Script in je sheet bijwerken</h3>
+            <p class="settings-text">De gids heeft een nieuwere versie van het script in je sheet nodig. Het gemakkelijkst op een computer.</p>
             <ol class="settings-steps">
-                <li>Zet de <strong>Google Apps Script API</strong> aan op <a href="https://script.google.com/home/usersettings" target="_blank" rel="noopener">script.google.com/home/usersettings</a>.</li>
-                <li>Open je sheet › <strong>Extensies › Apps Script</strong>. Vink bij <strong>Projectinstellingen</strong> (tandwiel) <em>"Manifestbestand appsscript.json weergeven in editor"</em> aan.</li>
-                <li>Vervang de inhoud van <strong>appsscript.json</strong> door <button type="button" class="link-btn" data-copy="tools/apps-script/appsscript.json">appsscript.json kopiëren</button> en die van <strong>Code.gs</strong> door <button type="button" class="link-btn" data-copy="tools/apps-script/Code.gs">Code.gs kopiëren</button>. Opslaan (⌘S / Ctrl+S).</li>
-                <li>Kies bovenaan de functie <strong>installeer</strong>, klik <strong>Uitvoeren</strong> en geef toestemming. Je web-app-link blijft hetzelfde.</li>
+                <li>Open je sheet › <strong>Extensies › Apps Script</strong>.</li>
+                <li>Vervang de inhoud van <strong>Code.gs</strong> door <button type="button" class="link-btn" data-copy="tools/apps-script/Code.gs">Code.gs kopiëren</button> en die van <strong>appsscript.json</strong> door <button type="button" class="link-btn" data-copy="tools/apps-script/appsscript.json">appsscript.json kopiëren</button>. Opslaan (⌘S / Ctrl+S).</li>
+                <li><strong>Implementeren › Implementaties beheren</strong> › potlood › Versie: <strong>Nieuwe versie</strong> › <strong>Implementeren</strong>. Je web-app-link blijft hetzelfde.</li>
             </ol>
             <p class="sync-status" id="script-setup-status" aria-live="polite"></p>
             <div class="log-actions">
                 <button type="button" id="script-check">Klaar: controleer opnieuw</button>
             </div>
+        </div>
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Weergave</h3>
@@ -2671,7 +2671,7 @@
             </div>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie 9a5af874 · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 74494062 · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -3554,51 +3554,20 @@
         });
     }
     // the script in the sheet: the guide is built with this version of tools/apps-script/Code.gs
-    var SCRIPT_WANT = 3;
+    var SCRIPT_WANT = 4;
     var scriptSetup = document.getElementById("script-setup");
     function scriptNote(text, kind) {
         var el = document.getElementById("script-setup-status");
         el.textContent = text || "";
         el.className = "sync-status" + (kind ? " " + kind : "");
     }
-    // after a sync: an older script updates itself from GitHub; one from before that needs the one-time step
+    // after a sync: an older script in the sheet shows the steps to update it
     function checkScript(res, manual) {
-        if (res.version >= SCRIPT_WANT) {
-            scriptSetup.hidden = true;
-            return false;
-        }
-        if (res.version === undefined) {
-            scriptSetup.hidden = false;
-            if (manual) { scriptNote("Het script in je sheet kan zichzelf nog niet bijwerken: doe eerst de stappen hierboven.", "err"); }
-            return false;
-        }
-        if (!manual && Date.now() - (sync.updateTried || 0) < 6 * 3600 * 1000) { return false; }
-        sync.updateTried = Date.now();
-        saveSync();
-        updateScript();
-        return true;
+        var old = !(res.version >= SCRIPT_WANT);
+        scriptSetup.hidden = !old;
+        scriptNote(old && manual ? "Het script in je sheet is nog versie " + (res.version || 1) + "; de gids heeft versie " + SCRIPT_WANT + " nodig." : "", "err");
     }
-    function updateScript() {
-        status("Script in je sheet bijwerken naar versie " + SCRIPT_WANT + "…");
-        fetch(sync.url, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ token: sync.token, action: "update" })
-        }).then(function (r) { return r.json(); }).then(function (res) {
-            if (!res.ok) { throw new Error(res.error || "Onbekende fout"); }
-            sync.updateTried = 0;
-            saveSync();
-            scriptSetup.hidden = true;
-            status(res.updated ? "✓ Script in je sheet bijgewerkt naar versie " + res.to + ". Even syncen…" : "Het script op GitHub is nog niet nieuwer; probeer het later opnieuw.", res.updated ? "ok" : "");
-            if (res.updated) { setTimeout(function () { syncNow(true); }, 2000); }
-        }).catch(function (err) {
-            var why = (err && err.message ? err.message : String(err)).replace(/^Bijwerken niet gelukt: /, "");
-            status("Script bijwerken niet gelukt: " + why, "err");
-            scriptSetup.hidden = false;
-            scriptNote(why, "err");
-        });
-    }
-    // copy buttons in the one-time step: the files come with the guide itself
+    // copy buttons in the update steps: the files come with the guide itself
     Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (b) {
         var text = null, label = b.textContent;
         function load() {
@@ -3617,8 +3586,6 @@
     });
     document.getElementById("script-check").addEventListener("click", function () {
         scriptNote("");
-        sync.updateTried = 0;
-        saveSync();
         syncNow(false);
     });
     function markWalksSent(ids) {
@@ -3684,7 +3651,7 @@
             if (res.info) { parts.push(res.info + " oefeninginfo-cel" + (res.info === 1 ? "" : "len") + " bijgewerkt"); }
             if (res.walks) { parts.push(res.walks + " wandeling" + (res.walks === 1 ? "" : "en") + " bijgewerkt"); }
             var msg = parts.length ? parts.join(", ") : "sheet was al bij";
-            if (walks.length && res.walks === undefined) { msg += ". Wandelingen nog niet gesynct: het script in je sheet moet eerst bijgewerkt worden"; }
+            if (walks.length && res.walks === undefined) { msg += ". Wandelingen nog niet gesynct: werk eerst het script in je sheet bij (zie hieronder)"; }
             if (res.skipped && res.skipped.length) { msg += ". Niet in de sheet: " + res.skipped.join(", "); }
             status("✓ Gesynct: " + msg + ".", "ok");
             result = [true, "Gesynct naar je sheet: " + msg + "."];
