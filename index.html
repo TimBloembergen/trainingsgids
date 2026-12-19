@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="5ec011c6">
+    <meta name="tg-build" content="60db9ee7">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -921,10 +921,6 @@
         .sync-form[hidden] { display: none; }
         .script-setup { border-color: var(--primary); }
         .script-setup[hidden] { display: none; }
-        .link-btn {
-            font: inherit; font-size: inherit; font-weight: 600; padding: 0 6px; margin: 1px 0;
-            border: 1px solid var(--primary); border-radius: 6px; background: var(--card-bg); color: var(--primary-dark); cursor: pointer;
-        }
         .sync-form label { display: grid; gap: 2px; font-size: 0.85rem; font-weight: 600; }
         .sync-form label.check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
         .sync-form input[type="url"], .sync-form input[type="text"] {
@@ -2626,14 +2622,16 @@
         </div>
         <div class="card-plain script-setup" id="script-setup" hidden>
             <h3 class="mini-title">Script in je sheet bijwerken</h3>
-            <p class="settings-text">De gids heeft een nieuwere versie van het script in je sheet nodig. Het gemakkelijkst op een computer.</p>
+            <p class="settings-text">De gids heeft een nieuwere versie van het script in je sheet nodig. Doe dit op een computer: de Apps Script-editor werkt niet handig op een telefoon. Stuur de stappen met de knop hieronder naar je computer, bijvoorbeeld met AirDrop, Mail of Notities.</p>
             <ol class="settings-steps">
                 <li>Open je sheet › <strong>Extensies › Apps Script</strong>.</li>
-                <li>Vervang de inhoud van <strong>Code.gs</strong> door <button type="button" class="link-btn" data-copy="tools/apps-script/Code.gs">Code.gs kopiëren</button> en die van <strong>appsscript.json</strong> door <button type="button" class="link-btn" data-copy="tools/apps-script/appsscript.json">appsscript.json kopiëren</button>. Opslaan (⌘S / Ctrl+S).</li>
+                <li>Open <a href="https://raw.githubusercontent.com/TimBloembergen/trainingsgids/main/tools/apps-script/Code.gs" target="_blank" rel="noopener">Code.gs</a>, kopieer alles en vervang er de inhoud van Code.gs in de editor mee. Opslaan (⌘S / Ctrl+S).</li>
                 <li><strong>Implementeren › Implementaties beheren</strong> › potlood › Versie: <strong>Nieuwe versie</strong> › <strong>Implementeren</strong>. Je web-app-link blijft hetzelfde.</li>
+                <li>Tik hier op <strong>Klaar: controleer opnieuw</strong>.</li>
             </ol>
             <p class="sync-status" id="script-setup-status" aria-live="polite"></p>
             <div class="log-actions">
+                <button type="button" id="script-share">Stappen naar je computer sturen</button>
                 <button type="button" id="script-check">Klaar: controleer opnieuw</button>
             </div>
         </div>
@@ -2711,7 +2709,7 @@
             </div>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie 5ec011c6 · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 60db9ee7 · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -3664,22 +3662,29 @@
         scriptSetup.hidden = !old;
         scriptNote(old && manual ? "Het script in je sheet is nog versie " + (res.version || 1) + "; de gids heeft versie " + SCRIPT_WANT + " nodig." : "", "err");
     }
-    // copy buttons in the update steps: the files come with the guide itself
-    Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (b) {
-        var text = null, label = b.textContent;
-        function load() {
-            return text !== null ? Promise.resolve(text) : fetch(b.getAttribute("data-copy") + "?v=" + Date.now(), { cache: "no-store" })
-                .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.text(); })
-                .then(function (t) { text = t; return t; });
+    // the update is done on a computer: send the steps there (share sheet, else the clipboard)
+    var SCRIPT_RAW = "https://raw.githubusercontent.com/TimBloembergen/trainingsgids/main/tools/apps-script/";
+    function scriptSteps() {
+        return "Script van de trainingsgids bijwerken naar versie " + SCRIPT_WANT + " (op een computer):\n\n" +
+            "1. Open je Google Sheet › Extensies › Apps Script.\n" +
+            "2. Open " + SCRIPT_RAW + "Code.gs\n   Selecteer alles (⌘A / Ctrl+A), kopieer het en vervang er de inhoud van Code.gs in de editor mee. Opslaan (⌘S / Ctrl+S).\n" +
+            "3. Implementeren › Implementaties beheren › potlood › Versie: Nieuwe versie › Implementeren. De web-app-link blijft hetzelfde.\n" +
+            "4. Tik in de gids op Instellingen › Klaar: controleer opnieuw.\n\n" +
+            "Is je script ouder dan versie 4? Vervang dan ook appsscript.json (Projectinstellingen › 'appsscript.json' tonen) door " + SCRIPT_RAW + "appsscript.json";
+    }
+    document.getElementById("script-share").addEventListener("click", function () {
+        var text = scriptSteps();
+        if (navigator.share) {
+            navigator.share({ title: "Script bijwerken", text: text }).catch(function () { /* closed */ });
+            return;
         }
-        new MutationObserver(function () { if (!scriptSetup.hidden) { load().catch(function () { /* tried again on tap */ }); } })
-            .observe(scriptSetup, { attributes: true, attributeFilter: ["hidden"] });
-        b.addEventListener("click", function () {
-            var done = function () { b.textContent = "✓ gekopieerd"; setTimeout(function () { b.textContent = label; }, 2500); };
-            var fail = function () { scriptNote("Kopiëren lukte niet. Open het bestand en kopieer het zelf: " + new URL(b.getAttribute("data-copy"), location.href).href, "err"); };
-            if (text !== null && navigator.clipboard) { navigator.clipboard.writeText(text).then(done, fail); return; }
-            load().then(function (t) { return navigator.clipboard.writeText(t); }).then(done, fail);
-        });
+        var b = this, label = b.textContent;
+        var fail = function () { scriptNote("Delen lukte niet. Open op je computer: " + SCRIPT_RAW + "Code.gs", "err"); };
+        if (!navigator.clipboard) { fail(); return; }
+        navigator.clipboard.writeText(text).then(function () {
+            b.textContent = "✓ Stappen gekopieerd";
+            setTimeout(function () { b.textContent = label; }, 2500);
+        }, fail);
     });
     document.getElementById("script-check").addEventListener("click", function () {
         scriptNote("");
