@@ -34,7 +34,7 @@ The Wandelen tab makes random round walks of a chosen length and follows them wi
 - The distance is set in kilometres or in steps. Steps become metres with your step length (Instellingen wandelen, default 75 cm); steps walked are the GPS distance divided by it, an estimate.
 - The map is [Leaflet](https://leafletjs.com) 1.9.4 in `vendor/` (loaded only when the tab opens) with OpenStreetMap tiles.
 - While following: position, walked and remaining distance, the next turn (spoken in Dutch if turned on), a warning more than 40 m off the route, and the screen kept on. A running walk is saved every 10 seconds, so it resumes when iOS closes the app. A web app cannot follow you with the screen off.
-- Saved routes, walks (with GPX export) and preferences stay in localStorage (`tg:walk-favs`, `tg:walks`, `tg:walk-prefs`); they are not synced to the Google Sheet yet.
+- Saved routes, walks (with GPX export) and preferences stay in localStorage (`tg:walk-favs`, `tg:walks`, `tg:walk-prefs`). Walks also go to the Google Sheet (see below).
 
 ## Logbook and Google Sheet
 
@@ -43,5 +43,7 @@ The guide keeps a per-set logbook in the browser (localStorage). The logbook is 
 **Exercises:** the guide is leading. Every sync sends its plan (the exercises per day in the order of the sheet's # column, with name, muscles, bench, sets x reps and rest); the script keeps that order and writes those five cells next to the # of each row. Changing or replacing an exercise in the guide therefore needs no new version of the script, and text typed into those five cells is overwritten by the next sync.
 
 **Weeks:** each training goes to the Week column of its calendar week (Monday to Sunday). A training done up to 3 days after its planned day that already falls in the next week (Sunday's Day 4 on Monday) still counts for the previous week, as long as that week has no training of the exercise yet. Per exercise and week the latest training wins.
+
+**Walks:** every sync also sends the walks from the Wandelen tab, and a finished walk starts a sync. The script writes them to the tab "Wandelingen" (created when needed), one row per walk: date, start time, schedule week, km, estimated steps, duration, pace, planned km, name and kind. The track goes along once and is kept in a hidden column, so "Herstel uit sheet" brings walks back too.
 
 **Sync:** `tools/apps-script/Code.gs` runs as an Apps Script web app inside the Google Sheet. Run `setup()` once to create the code, deploy it as a web app (execute as me, access anyone) and enter the URL and code in the guide under Instellingen > Sync instellen. The guide then syncs when an exercise is finished, or with the Sync button. The URL and code are stored only in the browser, never in this repo.

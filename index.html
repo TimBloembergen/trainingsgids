@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="49dca7dc">
+    <meta name="tg-build" content="1edef061">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -2642,7 +2642,7 @@
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Logboek</h3>
-            <p class="settings-text">Je sets worden op dit apparaat bewaard en via de sync in je Google Sheet gezet. De sheet houdt een volledige kopie bij in het tabblad "App-logboek".</p>
+            <p class="settings-text">Je sets worden op dit apparaat bewaard en via de sync in je Google Sheet gezet. De sheet houdt een volledige kopie bij in het tabblad "App-logboek". Je wandelingen komen in het tabblad "Wandelingen".</p>
             <p class="sync-status" id="restore-status" aria-live="polite"></p>
             <div class="log-actions">
                 <button type="button" id="log-restore">⤓ Herstel uit sheet</button>
@@ -2650,7 +2650,7 @@
             </div>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie 49dca7dc · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 1edef061 · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -3514,6 +3514,31 @@
         });
         return entries;
     }
+    // walks from the Wandelen tab (its own script keeps them in localStorage);
+    // a walk's track goes along until the sheet has it, after that only the numbers
+    var WALKS_KEY = "tg:walks";
+    function readWalks() {
+        try { return JSON.parse(localStorage.getItem(WALKS_KEY)) || []; } catch (e) { return []; }
+    }
+    function walksPayload() {
+        var stride = 0.75;
+        try { stride = JSON.parse(localStorage.getItem("tg:walk-prefs")).stride || 0.75; } catch (e) { /* default */ }
+        return readWalks().map(function (w) {
+            var d = new Date(w.start);
+            return {
+                id: w.id, date: w.date, time: pad(d.getHours()) + ":" + pad(d.getMinutes()), walked: w.walked, dur: w.dur,
+                planned: w.planned, steps: Math.round((w.walked || 0) / stride), name: w.name || "", kind: w.kind || "",
+                track: w.sent ? "" : (w.track || "")
+            };
+        });
+    }
+    function markWalksSent(ids) {
+        var walks = readWalks(), sent = {};
+        ids.forEach(function (id) { sent[id] = true; });
+        walks.forEach(function (w) { if (sent[w.id]) { w.sent = true; } });
+        try { localStorage.setItem(WALKS_KEY, JSON.stringify(walks)); } catch (e) { /* ignore */ }
+    }
+    document.addEventListener("tg:walk-saved", function () { autoSync(); });
     var syncWaiters = [], syncAgain = false;
     function syncDone(ok, msg) {
         var w = syncWaiters;
@@ -3547,14 +3572,15 @@
         }
         if (syncBusy) { syncAgain = true; return; }
         syncBusy = true;
-        var result = null;
+        var result = null, walks = walksPayload();
         status("Bezig met syncen…");
         fetch(sync.url, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ token: sync.token, entries: payload(), weights: body.weights, notes: body.notes, plan: plan() })
+            body: JSON.stringify({ token: sync.token, entries: payload(), weights: body.weights, notes: body.notes, plan: plan(), walks: walks })
         }).then(function (r) { return r.json(); }).then(function (res) {
             if (!res.ok) { throw new Error(res.error || "Onbekende fout"); }
+            if (res.walks !== undefined) { markWalksSent(walks.map(function (w) { return w.id; })); }
             sync.last = Date.now();
             sync.pending = false;
             saveSync();
@@ -3567,7 +3593,9 @@
             var parts = [];
             if (res.changed) { parts.push(res.changed + " cel" + (res.changed === 1 ? "" : "len") + " bijgewerkt (week " + res.weeks.join(", ") + ")"); }
             if (res.info) { parts.push(res.info + " oefeninginfo-cel" + (res.info === 1 ? "" : "len") + " bijgewerkt"); }
+            if (res.walks) { parts.push(res.walks + " wandeling" + (res.walks === 1 ? "" : "en") + " bijgewerkt"); }
             var msg = parts.length ? parts.join(", ") : "sheet was al bij";
+            if (walks.length && res.walks === undefined) { msg += ". Wandelingen niet gesynct: plak de nieuwe Code.gs in je sheet en implementeer een nieuwe versie"; }
             if (res.skipped && res.skipped.length) { msg += ". Niet in de sheet: " + res.skipped.join(", "); }
             status("✓ Gesynct: " + msg + ".", "ok");
             result = [true, "Gesynct naar je sheet: " + msg + "."];
@@ -3645,6 +3673,17 @@
                 l.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
                 added++;
             });
+            var walks = readWalks(), have = {}, walksAdded = 0;
+            walks.forEach(function (w) { have[w.id] = true; });
+            (res.walks || []).forEach(function (w) {
+                if (have[w.id] || !w.date) { return; }
+                var p = String(w.date).split("-"), t = String(w.time || "0:0").split(":");
+                var start = new Date(+p[0], +p[1] - 1, +p[2], +t[0] || 0, +t[1] || 0).getTime();
+                walks.push({ id: w.id, date: w.date, start: start, dur: w.dur, walked: w.walked, planned: w.planned, name: w.name || "", kind: w.kind || "", track: w.track || "", t: [], sent: true });
+                walksAdded++;
+            });
+            walks.sort(function (a, b) { return b.start - a.start; });
+            try { localStorage.setItem(WALKS_KEY, JSON.stringify(walks)); } catch (e) { /* ignore */ }
             var extra = 0;
             Object.keys(res.weights || {}).forEach(function (d) {
                 if (body.weights[d] === undefined) { body.weights[d] = res.weights[d]; extra++; }
@@ -3654,7 +3693,8 @@
             });
             save();
             saveBody();
-            restoreStatus.textContent = "✓ " + added + " training" + (added === 1 ? "" : "en") + " en " + extra + " wegingen/notities teruggezet. De gids laadt opnieuw…";
+            restoreStatus.textContent = "✓ " + added + " training" + (added === 1 ? "" : "en") + ", " + extra + " wegingen/notities en " +
+                walksAdded + " wandeling" + (walksAdded === 1 ? "" : "en") + " teruggezet. De gids laadt opnieuw…";
             restoreStatus.className = "sync-status ok";
             setTimeout(function () { location.reload(); }, 1500);
         }).catch(function (err) {
@@ -5262,6 +5302,8 @@
                 // storage full: keep the walk, drop the oldest tracks
                 for (var i = h.length - 1; i > 0 && !lsSet(HIST_KEY, h); i--) { h[i].track = ""; h[i].t = []; }
             }
+            // the training guide's sync puts it in the Google Sheet (tab "Wandelingen")
+            try { document.dispatchEvent(new CustomEvent("tg:walk-saved")); } catch (e) { /* old browser */ }
         }
         lsSet(ACTIVE_KEY, null);
         if (arrived) { beep(); speak("Je bent er. Goed gedaan!"); }

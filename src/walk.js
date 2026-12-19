@@ -851,6 +851,8 @@
                 // storage full: keep the walk, drop the oldest tracks
                 for (var i = h.length - 1; i > 0 && !lsSet(HIST_KEY, h); i--) { h[i].track = ""; h[i].t = []; }
             }
+            // the training guide's sync puts it in the Google Sheet (tab "Wandelingen")
+            try { document.dispatchEvent(new CustomEvent("tg:walk-saved")); } catch (e) { /* old browser */ }
         }
         lsSet(ACTIVE_KEY, null);
         if (arrived) { beep(); speak("Je bent er. Goed gedaan!"); }

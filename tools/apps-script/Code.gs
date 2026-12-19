@@ -11,8 +11,10 @@
  * them into the training and weight tabs and sends back the overview tabs so
  * the guide can show them. It also keeps a full copy of the logbook (one row
  * per set) in the tab "App-logboek", so a new install of the guide can get
- * its logbook back (action "restore"). An iOS Shortcut can post the daily
- * step count. Every request needs the secret code from the script properties.
+ * its logbook back (action "restore"). Walks from the guide's Wandelen tab
+ * go to the tab "Wandelingen" (created when needed), one row per walk. An iOS
+ * Shortcut can post the daily step count. Every request needs the secret code
+ * from the script properties.
  *
  * The guide is leading for the exercises too: each request carries its plan
  * (the exercises per day, in the order of the sheet's # column, with name,
@@ -26,6 +28,9 @@ var WEIGHT_SHEET = 'Gewicht & Metingen';
 var OVERVIEW_SHEET = 'Overzicht & Voeding';
 var LOG_SHEET = 'App-logboek';
 var LOG_HEAD = ['Soort', 'Datum', 'Oefening', 'Set', 'Kg', 'Reps', 'Tekst'];
+var WALK_SHEET = 'Wandelingen';
+var WALK_HEAD = ['Datum', 'Start', 'Week', 'Gelopen (km)', 'Stappen (±)', 'Duur', 'Tempo (min/km)', 'Gepland (km)', 'Naam', 'Soort', 'ID', 'Spoor'];
+var WALK_KINDS = { plain: 'Gewoon', green: 'Groen & rustig', nature: 'Natuurpaden' };
 var MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 var DAY_HEADERS = ['Ma (kg)', 'Di (kg)', 'Wo (kg)', 'Do (kg)', 'Vr (kg)', 'Za (kg)', 'Zo (kg)'];
 
@@ -456,6 +461,7 @@ function sync_(ss, props, body) {
   }
   if (validPlan_(body.plan)) { syncInfo_(sheet_(ss, TRAINING_SHEET), body.plan, out); }
   saveLog_(ss, entries, weights, notes);
+  syncWalks_(ss, body.walks, anchor, out);
   SpreadsheetApp.flush();
   out.anchor = anchor;
   out.weeks.sort(function (a, b) { return a - b; });
@@ -591,7 +597,96 @@ function restore_(ss, props) {
     var k = key.split('|');
     return { date: k[0], id: k[1], sets: log.sets[key] };
   });
-  return { ok: true, entries: entries, weights: log.weights, notes: log.notes, fromWeeks: fromWeeks };
+  return { ok: true, entries: entries, weights: log.weights, notes: log.notes, fromWeeks: fromWeeks, walks: readWalkList_(ss) };
+}
+
+// ---------- walks (tab "Wandelingen") ----------
+function pad2_(n) { return (n < 10 ? '0' : '') + n; }
+
+/** Seconds as m:ss or h:mm:ss. */
+function clock_(s) {
+  s = Math.max(0, Math.round(Number(s) || 0));
+  var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return (h ? h + ':' + pad2_(m) : m) + ':' + pad2_(s % 60);
+}
+
+function seconds_(text) {
+  return String(text).split(':').reduce(function (t, p) { return t * 60 + (Number(p) || 0); }, 0);
+}
+
+function round2_(x) { return Math.round(x * 100) / 100; }
+
+/** The rows of the Wandelingen tab by walk id. */
+function readWalks_(sh) {
+  var rows = {};
+  if (!sh || sh.getLastRow() < 2) { return rows; }
+  sh.getRange(2, 1, sh.getLastRow() - 1, WALK_HEAD.length).getValues().forEach(function (r) {
+    var id = String(r[10]).trim();
+    if (!id) { return; }
+    r[0] = cellDate_(r[0]);
+    rows[id] = r;
+  });
+  return rows;
+}
+
+/**
+ * Writes the walks the guide sends, one row per walk (by id). Walks it does
+ * not send are kept. The guide sends a walk's track (encoded polyline) only
+ * until the sheet has it, so an empty track keeps the stored one.
+ */
+function syncWalks_(ss, walks, anchor, out) {
+  out.walks = 0;  // also tells the guide that this script knows walks
+  if (!Array.isArray(walks) || !walks.length) { return; }
+  var sh = ss.getSheetByName(WALK_SHEET);
+  var stored = readWalks_(sh);
+  walks.forEach(function (w) {
+    if (!w || !isIso_(w.date) || !/^\d+$/.test(String(w.id))) { return; }
+    var id = String(w.id), old = stored[id];
+    var m = Number(w.walked) || 0, dur = Number(w.dur) || 0;
+    var row = [
+      w.date, String(w.time || ''), anchor ? weekOf_(anchor, w.date) : '', round2_(m / 1000),
+      Number(w.steps) > 0 ? Math.round(Number(w.steps)) : '', clock_(dur), m >= 100 ? clock_(dur / (m / 1000)) : '',
+      Number(w.planned) > 0 ? round2_(Number(w.planned) / 1000) : '', String(w.name || ''), WALK_KINDS[w.kind] || '',
+      id, String(w.track || (old ? old[11] : ''))
+    ];
+    if (old && row.every(function (v, i) { return String(v) === String(old[i]); })) { return; }
+    stored[id] = row;
+    out.walks++;
+  });
+  if (!out.walks) { return; }
+  sh = sh || ss.insertSheet(WALK_SHEET);
+  var rows = Object.keys(stored).map(function (id) { return stored[id]; }).sort(function (a, b) {
+    var ka = a[0] + ' ' + a[1], kb = b[0] + ' ' + b[1];
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  });
+  var all = [WALK_HEAD].concat(rows);
+  sh.clearContents();
+  var range = sh.getRange(1, 1, all.length, WALK_HEAD.length);
+  range.setNumberFormat('@');
+  if (rows.length) {
+    sh.getRange(2, 3, rows.length, 1).setNumberFormat('0');
+    sh.getRange(2, 4, rows.length, 1).setNumberFormat('0.00');
+    sh.getRange(2, 5, rows.length, 1).setNumberFormat('#,##0');
+    sh.getRange(2, 8, rows.length, 1).setNumberFormat('0.00');
+  }
+  range.setValues(all);
+  sh.getRange(1, 1, 1, WALK_HEAD.length).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  sh.hideColumns(12);  // the track is only for "Herstel uit sheet"
+}
+
+/** The walks for a new install of the guide (action "restore"). */
+function readWalkList_(ss) {
+  var stored = readWalks_(ss.getSheetByName(WALK_SHEET)), kinds = {};
+  Object.keys(WALK_KINDS).forEach(function (k) { kinds[WALK_KINDS[k]] = k; });
+  return Object.keys(stored).map(function (id) {
+    var r = stored[id];
+    return {
+      id: Number(id), date: r[0], time: String(r[1]), walked: Math.round(Number(r[3]) * 1000) || 0,
+      dur: seconds_(r[5]), planned: Math.round(Number(r[7]) * 1000) || 0, name: String(r[8]),
+      kind: kinds[String(r[9])] || '', track: String(r[11])
+    };
+  });
 }
 
 // ---------- the guide's plan: exercise order and the info cells ----------
