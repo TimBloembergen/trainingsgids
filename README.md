@@ -19,7 +19,7 @@ python3 tools/build.py --debug    # also writes debug/<id>.html with still frame
 tools/shoot.sh <id> ...           # renders debug/<id>.png with headless Chrome
 ```
 
-The home-screen icon (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) is drawn by `python3 tools/icon.py` (needs Pillow); `manifest.webmanifest` names the app.
+The home-screen icon (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) is drawn by `python3 tools/icon.py` (needs Pillow) from the figure in `tools/icon-figure.png`; `manifest.webmanifest` names the app.
 
 The drawn animations are plain SVG with CSS keyframes, without JavaScript, so they also work offline and in the iOS Files preview. Rendered videos are loaded from `media/` and play only while visible. Tap an animation to pause it. With "reduce motion" turned on, animations start paused.
 
