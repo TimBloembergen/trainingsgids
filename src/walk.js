@@ -5,7 +5,9 @@
     var KEY_KEY = "tg:ors-key", PREF_KEY = "tg:walk-prefs", FAV_KEY = "tg:walk-favs",
         HIST_KEY = "tg:walks", ACTIVE_KEY = "tg:walk-active";
     // api.openrouteservice.org is moving to api.heigit.org; try the next one when a host does not answer
-    var BASES = ["https://api.openrouteservice.org", "https://api.heigit.org/openrouteservice"];
+    // openrouteservice moved to api.heigit.org (api.openrouteservice.org is gone since 2026-11-24):
+    // routes at /openrouteservice/v2, address search (Pelias) at /pelias/v1.
+    var API = "https://api.heigit.org";
     var LEAFLET = "vendor/leaflet-1.9.4/";
     var TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
     var ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' +
@@ -158,7 +160,7 @@
     }
 
     // ---------- openrouteservice ----------
-    var baseIdx = 0, noWeightings = false;
+    var noWeightings = false;
     function getKey() { return String(lsGet(KEY_KEY, "") || "").trim(); }
     function orsError(status, j) {
         var err = j && j.error, msg = err && (err.message || (typeof err === "string" ? err : "")) || "", code = err && err.code;
@@ -169,22 +171,18 @@
         return "De routeservice gaf een fout (" + status + (msg ? ": " + msg : "") + ").";
     }
     function request(path, opts) {
-        function go(i) {
-            return fetch(BASES[i] + path, opts).then(function (r) {
-                return r.json().catch(function () { return null; }).then(function (j) {
-                    if (r.ok) { baseIdx = i; return j; }
-                    // a host that does not know the path (no openrouteservice error in the answer): try the next
-                    if ((r.status === 404 || r.status === 410) && !(j && j.error) && i + 1 < BASES.length) { return go(i + 1); }
-                    var e = new Error(orsError(r.status, j));
-                    e.status = r.status;
-                    throw e;
-                });
-            }, function () {
-                if (i + 1 < BASES.length) { return go(i + 1); }
-                throw new Error("Geen verbinding met de routeservice. Ben je online?");
+        return fetch(API + path, opts).then(function (r) {
+            return r.json().catch(function () { return null; }).then(function (j) {
+                if (r.ok) { return j; }
+                var e = new Error(orsError(r.status, j));
+                e.status = r.status;
+                throw e;
             });
-        }
-        return go(baseIdx);
+        }, function () {
+            throw new Error(navigator.onLine === false
+                ? "Geen internetverbinding. Probeer het opnieuw als je online bent."
+                : "De routeservice is niet bereikbaar. Probeer het over een paar minuten opnieuw.");
+        });
     }
     function roundTrip(start, length, seed, points, kind) {
         var body = {
@@ -197,7 +195,7 @@
         };
         var weighted = kind !== "plain" && !noWeightings;
         if (weighted) { body.options.profile_params = { weightings: { green: 1, quiet: 1 } }; }
-        return request("/v2/directions/" + (kind === "nature" ? "foot-hiking" : "foot-walking") + "/geojson", {
+        return request("/openrouteservice/v2/directions/" + (kind === "nature" ? "foot-hiking" : "foot-walking") + "/geojson", {
             method: "POST",
             headers: { "Authorization": getKey(), "Content-Type": "application/json", "Accept": "application/json, application/geo+json" },
             body: JSON.stringify(body)
@@ -230,10 +228,10 @@
         return r;
     }
     function geocode(text) {
-        var q = "?api_key=" + encodeURIComponent(getKey()) + "&text=" + encodeURIComponent(text) + "&size=5";
+        var q = "?text=" + encodeURIComponent(text) + "&size=5";
         var near = startLL || here;
         q += near ? "&focus.point.lat=" + near[0] + "&focus.point.lon=" + near[1] : "&boundary.country=NL";
-        return request("/geocode/search" + q, { headers: { "Accept": "application/json" } }).then(function (j) {
+        return request("/pelias/v1/search" + q, { headers: { "Authorization": getKey(), "Accept": "application/json" } }).then(function (j) {
             return ((j && j.features) || []).map(function (f) {
                 return { ll: [f.geometry.coordinates[1], f.geometry.coordinates[0]], label: f.properties.label || f.properties.name };
             });
