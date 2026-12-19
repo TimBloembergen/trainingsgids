@@ -25,6 +25,16 @@ The drawn animations are plain SVG with CSS keyframes, without JavaScript, so th
 
 The guide opens in dark mode; Instellingen > Weergave can switch to Auto (follow the phone) or Licht.
 
+## Wandelen (walks)
+
+The Wandelen tab makes random round walks of a chosen length and follows them with GPS.
+
+- `src/walk.js` holds the code; `tools/build.py` puts it into `index.html`.
+- Routes come from [openrouteservice](https://openrouteservice.org) (`round_trip` on the `foot-walking` or `foot-hiking` profile, with a green/quiet preference). Each person needs their own free key from account.heigit.org, entered in the tab and stored only in the browser. The app asks for a route again with a scaled length until it is within ±6% (at least ±250 m) of the chosen distance, and takes another seed when a route walks back over itself or looks like another route.
+- The map is [Leaflet](https://leafletjs.com) 1.9.4 in `vendor/` (loaded only when the tab opens) with OpenStreetMap tiles.
+- While following: position, walked and remaining distance, the next turn (spoken in Dutch if turned on), a warning more than 40 m off the route, and the screen kept on. A running walk is saved every 10 seconds, so it resumes when iOS closes the app. A web app cannot follow you with the screen off.
+- Saved routes, walks (with GPX export) and preferences stay in localStorage (`tg:walk-favs`, `tg:walks`, `tg:walk-prefs`); they are not synced to the Google Sheet yet.
+
 ## Logbook and Google Sheet
 
 The guide keeps a per-set logbook in the browser (localStorage). The logbook is leading: it is written into the Week columns of the training tab in Google Sheets, which is the only copy outside the browser.

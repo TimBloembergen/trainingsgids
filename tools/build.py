@@ -48,6 +48,7 @@ def main():
     html = re.sub(r"\{\{log:([a-z0-9-]+)\}\}", lambda m: log_block(m.group(1), names[m.group(1)]), html)
     html = html.replace("/*{{keyframes}}*/", "\n".join(css_all))
     html = html.replace("<!--{{figdefs}}-->", defs_svg())
+    html = html.replace("/*{{walkjs}}*/", (ROOT / "src" / "walk.js").read_text().strip())
     version = hashlib.sha1(html.encode()).hexdigest()[:8]
     html = html.replace("{{version}}", version)
     (ROOT / "index.html").write_text(html)

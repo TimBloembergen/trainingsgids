@@ -161,7 +161,8 @@
         .topbar-title .t { display: none; }
         #tab0:checked ~ .topbar .t0, #tab1:checked ~ .topbar .t1, #tab2:checked ~ .topbar .t2, #tab3:checked ~ .topbar .t3,
         #tab4:checked ~ .topbar .t4, #tab5:checked ~ .topbar .t5, #tab6:checked ~ .topbar .t6,
-        #tab7:checked ~ .topbar .t7, #tab8:checked ~ .topbar .t8, #tab9:checked ~ .topbar .t9 { display: inline; }
+        #tab7:checked ~ .topbar .t7, #tab8:checked ~ .topbar .t8, #tab9:checked ~ .topbar .t9,
+        #tab10:checked ~ .topbar .t10 { display: inline; }
         .topbar-brand { margin-left: auto; font-size: 0.78rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
 
         /* Bottom navigation, always visible */
@@ -173,7 +174,7 @@
             bottom: 0;
             z-index: 150;
             display: grid;
-            grid-template-columns: repeat(5, 1fr);
+            grid-template-columns: repeat(6, minmax(0, 1fr));
             height: var(--nav-h);
             padding: 0 6px env(safe-area-inset-bottom);
             background: var(--topbar);
@@ -186,8 +187,10 @@
             align-items: center;
             justify-content: center;
             gap: 3px;
-            font-size: 0.7rem;
+            min-width: 0;
+            font-size: 0.66rem;
             font-weight: 600;
+            white-space: nowrap;
             color: rgba(255, 255, 255, 0.55);
             cursor: pointer;
             -webkit-tap-highlight-color: transparent;
@@ -207,7 +210,7 @@
         #tab4:checked ~ .bottom-nav .bn-training, #tab8:checked ~ .bottom-nav .bn-training,
         #tab5:checked ~ .bottom-nav .bn-voeding,
         #tab6:checked ~ .bottom-nav .bn-metingen, #tab7:checked ~ .bottom-nav .bn-instellingen,
-        #tab9:checked ~ .bottom-nav .bn-voortgang {
+        #tab9:checked ~ .bottom-nav .bn-voortgang, #tab10:checked ~ .bottom-nav .bn-wandelen {
             color: var(--accent);
         }
         .tab-radio:focus-visible ~ .bottom-nav { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -578,7 +581,8 @@
         #tab6:checked ~ .container #metingen,
         #tab7:checked ~ .container #instellingen,
         #tab8:checked ~ .container #buik,
-        #tab9:checked ~ .container #voortgang {
+        #tab9:checked ~ .container #voortgang,
+        #tab10:checked ~ .container #wandelen {
             display: block;
             animation: fadeIn 0.25s ease-in-out;
         }
@@ -921,6 +925,100 @@
             border-radius: 6px; background: var(--card-bg); color: var(--text); width: 100%;
         }
 
+        /* Wandelen */
+        .wk-dist { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+        .wk-dist output { font-weight: 700; font-variant-numeric: tabular-nums; }
+        .wk-range { width: 100%; accent-color: var(--primary); margin: 4px 0 8px; }
+        .wk-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .wk-quick button, .wk-search button, .wk-search-results button, .wk-list button, .wk-fctl button, .wk-fbtns button {
+            font: inherit; font-size: 0.82rem; font-weight: 600; border-radius: 999px; padding: 5px 12px;
+            border: 1px solid var(--border); background: var(--card-bg); color: var(--text); cursor: pointer;
+        }
+        .wk-start, .wk-kind { max-width: none; }
+        .wk-search { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 8px; }
+        .wk-search[hidden] { display: none; }
+        .wk-search input {
+            font: inherit; font-size: 16px; padding: 6px 10px; border: 1px solid var(--border);
+            border-radius: 8px; background: var(--card-bg); color: var(--text); min-width: 0;
+        }
+        .wk-search-results { grid-column: 1 / -1; list-style: none; display: grid; gap: 4px; }
+        .wk-search-results button { width: 100%; text-align: left; border-radius: 8px; font-weight: 400; }
+        #wk-start-note { margin-top: 4px; min-height: 1.2em; }
+        .wk-go { width: 100%; margin: 14px 0 0; }
+        .wk-go:disabled { opacity: 0.6; cursor: progress; }
+        .wk-status { margin-top: 6px; }
+        .wk-status:empty { display: none; }
+        .wk-map {
+            position: relative; z-index: 0; isolation: isolate;
+            height: 52vh; min-height: 280px; max-height: 560px;
+            border-radius: 12px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 12px;
+            background: var(--stage);
+        }
+        .wk-map.leaflet-container, .wk-fmap.leaflet-container { font: inherit; font-size: 0.75rem; background: var(--stage); }
+        .wk-routes { display: grid; gap: 6px; margin-bottom: 8px; }
+        .wk-route {
+            display: flex; gap: 10px; align-items: center; width: 100%; text-align: left;
+            font: inherit; font-size: 0.9rem; padding: 10px 12px; border-radius: 10px;
+            border: 1px solid var(--border); background: var(--card-bg); color: var(--text); cursor: pointer;
+        }
+        .wk-route[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+        .wk-route small { display: block; font-size: 0.75rem; color: var(--text-muted); }
+        .wk-swatch { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border); }
+        .wk-actions { margin-bottom: 16px; }
+        .wk-actions[hidden] { display: none; }
+        .wk-actions .start-btn { width: 100%; margin: 4px 0 0; }
+        .wk-actions button[hidden] { display: none; }
+        .wk-list { list-style: none; display: grid; gap: 6px; }
+        .wk-list li { display: flex; gap: 6px; align-items: center; }
+        .wk-list .wk-item-main { flex: 1; min-width: 0; text-align: left; border-radius: 10px; padding: 7px 12px; font-weight: 400; }
+        .wk-list .wk-item-main b { display: block; font-weight: 600; }
+        .wk-list .wk-item-main small { display: block; color: var(--text-muted); font-size: 0.75rem; }
+        .wk-list .wk-del, .wk-list .wk-gpx { flex: none; color: var(--text-muted); }
+        .wk-note { margin-top: 10px; }
+        .wk-resume { border-color: var(--primary); }
+        .wk-resume[hidden], #wk-setup[hidden] { display: none; }
+        /* following a route: full screen above everything */
+        body.wk-walking { overflow: hidden; }
+        .wk-follow { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; background: var(--bg); }
+        .wk-follow[hidden] { display: none; }
+        .wk-next {
+            display: flex; gap: 12px; align-items: center; min-height: 86px;
+            padding: calc(env(safe-area-inset-top) + 10px) 16px 12px;
+            background: var(--topbar); color: var(--on-topbar); border-bottom: 3px solid var(--accent);
+        }
+        .wk-arrow { flex: none; width: 54px; text-align: center; font-size: 2.6rem; line-height: 1; color: var(--accent); }
+        .wk-next-text { min-width: 0; line-height: 1.25; }
+        .wk-next-text b { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+        .wk-next-text span { display: block; font-size: 0.95rem; }
+        .wk-off { background: #dc2626; color: #fff; font-weight: 700; padding: 8px 16px; }
+        .wk-off[hidden] { display: none; }
+        .wk-fwrap { flex: 1; position: relative; min-height: 0; }
+        .wk-fmap { position: absolute; inset: 0; z-index: 0; isolation: isolate; background: var(--stage); }
+        .wk-fbtns { position: absolute; right: 12px; bottom: 12px; z-index: 1; display: grid; gap: 8px; }
+        .wk-fbtns button { width: 46px; height: 46px; padding: 0; font-size: 1.4rem; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+        .wk-fbtns button[hidden] { display: none; }
+        .wk-panel, .wk-done {
+            padding: 10px 16px calc(env(safe-area-inset-bottom) + 12px);
+            background: var(--card-bg); border-top: 1px solid var(--border);
+        }
+        .wk-panel[hidden], .wk-done[hidden] { display: none; }
+        .wk-done h2 { font-size: 1.2rem; margin-bottom: 8px; }
+        .wk-bar { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin-bottom: 10px; }
+        .wk-bar div { height: 100%; width: 0; background: var(--primary); transition: width 0.5s; }
+        .wk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; text-align: center; }
+        .wk-stats span { display: block; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); }
+        .wk-stats b { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .wk-fctl { display: flex; gap: 8px; margin-top: 12px; }
+        .wk-fctl button { flex: 1; padding: 11px; font-size: 1rem; border-radius: 10px; }
+        .wk-fctl #wk-speak { flex: 0 0 64px; }
+        .wk-fctl .danger { color: #dc2626; border-color: #dc2626; }
+        .wk-fctl .primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+        /* dark map tiles in the dark theme */
+        :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme]) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
+        }
+
         /* Voeding & metingen */
         .sheet-blocks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 20px; }
         .sheet-block {
@@ -1102,6 +1200,7 @@
 <input type="radio" class="tab-radio" id="tab7" name="tab-group" aria-label="Instellingen">
 <input type="radio" class="tab-radio" id="tab8" name="tab-group" aria-label="Buikspierkwartier">
 <input type="radio" class="tab-radio" id="tab9" name="tab-group" aria-label="Voortgang">
+<input type="radio" class="tab-radio" id="tab10" name="tab-group" aria-label="Wandelen">
 
 <div class="topbar">
     <div class="topbar-title">
@@ -1115,6 +1214,7 @@
         <span class="t t7">Instellingen</span>
         <span class="t t8">Buikspierkwartier</span>
         <span class="t t9">Voortgang</span>
+        <span class="t t10">Wandelen</span>
     </div>
     <label for="tab7" class="sync-warn" id="sync-warn" hidden>⚠ Niet gesynct</label>
     <span class="topbar-brand">Trainingsgids</span>
@@ -1122,6 +1222,7 @@
 
 <nav class="bottom-nav" aria-label="Menu">
     <label for="tab1" class="bn-item bn-training" id="nav-training"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12h19"/><rect x="4.5" y="7" width="3" height="10" rx="1"/><rect x="16.5" y="7" width="3" height="10" rx="1"/><path d="M2.5 9.5v5M21.5 9.5v5"/></svg>Training</label>
+    <label for="tab10" class="bn-item bn-wandelen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="1.8"/><path d="M10 21l2.5-6.5L15 17v4"/><path d="M12.5 14.5l1-5.5-3 1.5L9 13.5"/><path d="M13.5 9l2 3 3 1"/></svg>Wandelen</label>
     <label for="tab9" class="bn-item bn-voortgang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5h17"/><path d="M4.5 16l5-5 3.5 3 6.5-7"/><path d="M15.5 7h4v4"/></svg>Voortgang</label>
     <label for="tab5" class="bn-item bn-voeding"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-1.5-1.6-4.6-1.8-6.2.2-1.9 2.4-1 6.6 1.2 9.8 1.3 1.9 2.6 3 4 2.3l1-.4 1 .4c1.4.7 2.7-.4 4-2.3 2.2-3.2 3.1-7.4 1.2-9.8C16.6 5.2 13.5 5.4 12 7z"/><path d="M12 7c0-2 1-3.5 3-4"/></svg>Voeding</label>
     <label for="tab6" class="bn-item bn-metingen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 9.5a6 6 0 0 1 8 0"/><path d="M12 9.5l1.5-2"/></svg>Metingen</label>
@@ -1868,6 +1969,105 @@
         </div>
     </section>
 
+    <!-- WANDELEN -->
+    <section id="wandelen" class="day-section">
+        <div class="day-header">
+            <h2>Wandelen</h2>
+            <span>Kies een afstand en krijg willekeurige rondjes vanaf je startpunt. Daarna loodst de app je met GPS over de route.</span>
+        </div>
+        <div class="card-plain wk-resume" id="wk-resume" hidden>
+            <h3 class="mini-title">Je wandeling loopt nog</h3>
+            <p class="settings-text" id="wk-resume-text"></p>
+            <div class="log-actions">
+                <button type="button" id="wk-resume-go">▶ Verder wandelen</button>
+                <button type="button" id="wk-resume-stop">Afsluiten en bewaren</button>
+            </div>
+        </div>
+        <div class="card-plain" id="wk-setup" hidden>
+            <h3 class="mini-title">Eenmalig instellen</h3>
+            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen sleutel voor nodig:</p>
+            <ol class="settings-steps">
+                <li>Maak een gratis account op <a href="https://account.heigit.org" target="_blank" rel="noopener">account.heigit.org</a> en bevestig je e-mailadres.</li>
+                <li>Maak in het dashboard een sleutel aan (Standard, gratis).</li>
+                <li>Plak de sleutel hieronder.</li>
+            </ol>
+            <form id="wk-key-form" class="sync-form">
+                <label>Sleutel
+                    <input id="wk-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </label>
+                <div class="log-actions">
+                    <button type="submit">Opslaan</button>
+                    <button type="button" id="wk-key-forget">Wissen</button>
+                </div>
+                <p class="noscript-note">De sleutel wordt alleen in deze browser bewaard.</p>
+            </form>
+        </div>
+        <div class="card-plain">
+            <div class="wk-dist">
+                <label for="wk-km" class="mini-title">Afstand</label>
+                <output id="wk-km-out" for="wk-km">5 km</output>
+            </div>
+            <input type="range" id="wk-km" class="wk-range" min="1" max="30" step="0.5" value="5">
+            <div class="wk-quick" role="group" aria-label="Snel kiezen">
+                <button type="button" data-wk-km="3">3 km</button>
+                <button type="button" data-wk-km="5">5 km</button>
+                <button type="button" data-wk-km="8">8 km</button>
+                <button type="button" data-wk-km="10">10 km</button>
+                <button type="button" data-wk-km="15">15 km</button>
+            </div>
+            <h3 class="mini-title">Startpunt</h3>
+            <div class="theme-switch wk-start" role="group" aria-label="Startpunt">
+                <button type="button" data-wk-start="gps">📍 Hier</button>
+                <button type="button" data-wk-start="map">Op de kaart</button>
+                <button type="button" data-wk-start="search">Adres</button>
+            </div>
+            <form id="wk-search-form" class="wk-search" hidden>
+                <input id="wk-search" type="search" placeholder="Straat, plaats of plek" autocomplete="off" enterkeyhint="search" aria-label="Adres zoeken">
+                <button type="submit">Zoek</button>
+                <ul class="wk-search-results" id="wk-search-results"></ul>
+            </form>
+            <p class="sync-status" id="wk-start-note"></p>
+            <h3 class="mini-title">Soort route</h3>
+            <div class="theme-switch wk-kind" role="group" aria-label="Soort route">
+                <button type="button" data-wk-kind="plain">Gewoon</button>
+                <button type="button" data-wk-kind="green">Groen &amp; rustig</button>
+                <button type="button" data-wk-kind="nature">Natuurpaden</button>
+            </div>
+            <button type="button" class="start-btn wk-go" id="wk-go">Maak routes</button>
+            <p class="sync-status wk-status" id="wk-status" aria-live="polite"></p>
+        </div>
+        <div class="wk-map" id="wk-map"></div>
+        <div class="wk-routes" id="wk-routes"></div>
+        <div class="wk-actions" id="wk-actions" hidden>
+            <button type="button" class="start-btn" id="wk-start">▶ Start deze route</button>
+            <div class="log-actions">
+                <button type="button" id="wk-again">🎲 Andere routes</button>
+                <button type="button" id="wk-fav">★ Bewaren</button>
+                <button type="button" id="wk-unfav" hidden>★ Bewaard</button>
+                <button type="button" id="wk-route-gpx">⤓ GPX</button>
+            </div>
+        </div>
+        <div class="card-plain">
+            <h3 class="mini-title">Bewaarde routes</h3>
+            <ul class="wk-list" id="wk-favs"></ul>
+        </div>
+        <div class="card-plain">
+            <h3 class="mini-title">Gelopen <small id="wk-week"></small></h3>
+            <ul class="wk-list" id="wk-history"></ul>
+        </div>
+        <div class="card-plain">
+            <h3 class="mini-title">Instellingen wandelen</h3>
+            <label class="wake-switch">
+                <input type="checkbox" id="wk-speak-pref" checked>
+                <span>Gesproken aanwijzingen<small>Afslagen en een waarschuwing als je van de route raakt</small></span>
+            </label>
+            <div class="log-actions">
+                <button type="button" id="wk-key-edit">Sleutel wijzigen</button>
+            </div>
+            <p class="noscript-note wk-note">Houd het scherm aan tijdens het wandelen: met het scherm uit kan een webapp je locatie niet volgen. Kaart © OpenStreetMap-bijdragers, routes via openrouteservice.</p>
+        </div>
+    </section>
+
     <!-- INSTELLINGEN -->
     <section id="instellingen" class="day-section">
         <div class="day-header">
@@ -1965,6 +2165,45 @@
 <div class="update-bar" id="update-bar" hidden>
     <span>Er is een nieuwe versie van de gids.</span>
     <button type="button" id="update-now">Bijwerken</button>
+</div>
+
+<div class="wk-follow" id="wk-follow" hidden role="dialog" aria-modal="true" aria-label="Route volgen">
+    <div class="wk-next">
+        <span class="wk-arrow" id="wk-arrow" aria-hidden="true">↑</span>
+        <div class="wk-next-text" aria-live="polite">
+            <b id="wk-next-dist"></b>
+            <span id="wk-next-txt"></span>
+        </div>
+    </div>
+    <div class="wk-off" id="wk-off" hidden role="alert"></div>
+    <div class="wk-fwrap">
+        <div class="wk-fmap" id="wk-fmap"></div>
+        <div class="wk-fbtns">
+            <button type="button" id="wk-overview" aria-label="Hele route tonen">⤢</button>
+            <button type="button" id="wk-center" aria-label="Terug naar mijn locatie" hidden>⌖</button>
+        </div>
+    </div>
+    <div class="wk-panel" id="wk-panel">
+        <div class="wk-bar"><div id="wk-bar"></div></div>
+        <div class="wk-stats">
+            <div><span>Gelopen</span><b id="wk-f-walked">0,00 km</b></div>
+            <div><span>Nog</span><b id="wk-f-left">–</b></div>
+            <div><span>Tijd</span><b id="wk-f-time">0:00</b></div>
+            <div><span>Tempo</span><b id="wk-f-pace">–</b></div>
+        </div>
+        <div class="wk-fctl">
+            <button type="button" id="wk-speak" aria-label="Gesproken aanwijzingen" aria-pressed="true">🔊</button>
+            <button type="button" id="wk-stop" class="danger">■ Stop</button>
+        </div>
+    </div>
+    <div class="wk-done" id="wk-done" hidden>
+        <h2 id="wk-done-title">Wandeling klaar</h2>
+        <div class="wk-stats" id="wk-done-stats"></div>
+        <div class="wk-fctl">
+            <button type="button" id="wk-done-gpx">⤓ GPX</button>
+            <button type="button" id="wk-done-close" class="primary">Sluiten</button>
+        </div>
+    </div>
 </div>
 
 <div class="timer" id="timer" hidden role="timer" aria-live="off">
@@ -2165,6 +2404,7 @@
         document.addEventListener(type, function (ev) { ev.preventDefault(); }, { passive: false });
     });
     document.addEventListener("touchmove", function (ev) {
+        if (ev.target.closest && ev.target.closest(".leaflet-container")) { return; }  // maps pinch-zoom themselves
         if (ev.touches && ev.touches.length > 1) { ev.preventDefault(); }
     }, { passive: false });
 
@@ -3643,6 +3883,9 @@
         }
     });
 })();
+</script>
+<script>
+/*{{walkjs}}*/
 </script>
 
 </body>
