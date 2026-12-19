@@ -10,7 +10,7 @@
     var TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
     var ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' +
         ' · <a href="https://openrouteservice.org" target="_blank" rel="noopener">openrouteservice</a>';
-    var COLORS = ["#f97316", "#2563eb", "#16a34a"];
+    var COLORS = ["#8b5cf6", "#2563eb", "#16a34a"];
     var SPEED = 5 / 3.6;               // walking speed for the time estimate, m/s
     var OFF_ROUTE = 40, BACK_ON = 25;  // metres from the route
     // openrouteservice surface codes that are not paved
@@ -547,7 +547,7 @@
         var pts = decode(w.track);
         if (pts.length < 2) { return; }
         if (trackLayer) { map.removeLayer(trackLayer); }
-        trackLayer = window.L.polyline(pts, { color: "#a855f7", weight: 5 }).addTo(map);
+        trackLayer = window.L.polyline(pts, { color: "#ec4899", weight: 5 }).addTo(map);
         map.fitBounds(pts, { padding: [24, 24] });
         $("wk-map").scrollIntoView({ behavior: "smooth", block: "center" });
     }
@@ -908,7 +908,7 @@
         if (IOS && entry && healthAuto()) { toHealth(entry, true); }
         if (fmap && fl.walked) {
             // show the whole route with the track you walked on it
-            if (f.track.length > 1) { fl.walked.setLatLngs(f.track).setStyle({ color: "#a855f7" }); } else { fl.walked.setLatLngs([]); }
+            if (f.track.length > 1) { fl.walked.setLatLngs(f.track).setStyle({ color: "#ec4899" }); } else { fl.walked.setLatLngs([]); }
             autoFollow = false;
             $("wk-center").hidden = true;
             fmap.invalidateSize();
