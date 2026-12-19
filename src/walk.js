@@ -1113,6 +1113,7 @@
         var k = $("wk-key").value.trim();
         if (!k) { return; }
         lsSet(KEY_KEY, k);
+        maskKey(true);
         showSetup(false);
         setStatus("");
         keyStatus("API-key bewaard. Je kunt routes maken in het tabblad Wandelen.", "ok");
@@ -1124,6 +1125,12 @@
         keyStatus("API-key gewist.");
     });
     $("wk-key").value = getKey();
+    function maskKey(on) {
+        $("wk-key").classList.toggle("wk-masked", on);
+        $("wk-key-show").textContent = on ? "Toon" : "Verberg";
+        $("wk-key-show").setAttribute("aria-pressed", on ? "false" : "true");
+    }
+    $("wk-key-show").addEventListener("click", function () { maskKey(!$("wk-key").classList.contains("wk-masked")); });
     // from the Wandelen tab to the key form on the Instellingen page
     $("wk-setup-go").addEventListener("click", function () {
         var to = document.querySelector('label[for="tab7"]');
