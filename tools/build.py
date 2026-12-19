@@ -7,6 +7,7 @@
 import hashlib
 import pathlib
 import re
+import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -31,6 +32,23 @@ def anim_box(ex, svg):
             f'            </label>')
 
 
+def script_version():
+    """SCRIPT_VERSION of the Apps Script; warns when Code.gs changed since main without raising it."""
+    path = "tools/apps-script/Code.gs"
+    code = (ROOT / path).read_text()
+    version = int(re.search(r"var SCRIPT_VERSION = (\d+);", code).group(1))
+    try:
+        main_code = subprocess.run(["git", "show", "origin/main:" + path], cwd=ROOT, capture_output=True,
+                                   text=True, check=True).stdout
+        m = re.search(r"var SCRIPT_VERSION = (\d+);", main_code)
+        if main_code != code and m and int(m.group(1)) >= version:
+            print(f"WARNING: {path} differs from main but SCRIPT_VERSION is still {version}: raise it, "
+                  "or the script in the sheet will not update itself")
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        pass
+    return version
+
+
 def main():
     template = (ROOT / "src" / "template.html").read_text()
     css_all = []
@@ -49,6 +67,7 @@ def main():
     html = html.replace("/*{{keyframes}}*/", "\n".join(css_all))
     html = html.replace("<!--{{figdefs}}-->", defs_svg())
     html = html.replace("/*{{walkjs}}*/", (ROOT / "src" / "walk.js").read_text().strip())
+    html = html.replace("{{scriptversion}}", str(script_version()))
     version = hashlib.sha1(html.encode()).hexdigest()[:8]
     html = html.replace("{{version}}", version)
     (ROOT / "index.html").write_text(html)

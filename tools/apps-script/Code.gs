@@ -4,8 +4,13 @@
  * Paste this file into the Google Sheet via Extensions > Apps Script.
  * 1. Run setup() once and copy the code it logs.
  * 2. Deploy > New deployment > Web app, execute as "Me", access "Anyone".
- *    After changing this file: Deploy > Manage deployments > edit > New version.
  * 3. Enter the web app URL and the code in the guide (Instellingen > Sync instellen).
+ *
+ * Updates install themselves (see update_): once, turn on the Apps Script API
+ * (script.google.com/home/usersettings), show appsscript.json (Project
+ * Settings) and paste the one from this folder, paste this file and run
+ * installeer(). After that the guide notices a newer SCRIPT_VERSION on GitHub
+ * and the script replaces its own code and moves the web app to it.
  *
  * The guide posts its logbook, weights and weekly notes; this script writes
  * them into the training and weight tabs and sends back the overview tabs so
@@ -22,6 +27,12 @@
  * writes those five cells next to the # of each exercise row, so a changed
  * exercise in the guide needs no new version of this script.
  */
+
+// Raise this with every change to this file: the guide is built with this
+// number and asks an older script to update itself from GitHub.
+var SCRIPT_VERSION = 2;
+var SOURCE = 'https://raw.githubusercontent.com/TimBloembergen/trainingsgids/main/tools/apps-script/';
+var SCRIPT_API = 'https://script.googleapis.com/v1/projects/';
 
 var TRAINING_SHEET = 'Trainingsschema & Logboek';
 var WEIGHT_SHEET = 'Gewicht & Metingen';
@@ -118,6 +129,9 @@ function doPost(e) {
     if (!props.getProperty('TOKEN') || String(body.token).trim() !== props.getProperty('TOKEN')) {
       return json_({ ok: false, error: 'Ongeldige code' });
     }
+    if (body.action === 'update') {
+      return json_(update_(false));
+    }
     var ss = SpreadsheetApp.getActive();
     loadPlan_(props, body.plan);
     if (body.action === 'steps') {
@@ -135,6 +149,7 @@ function doPost(e) {
 }
 
 function json_(obj) {
+  obj.version = SCRIPT_VERSION;  // the guide compares it with the version it was built with
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -731,4 +746,87 @@ function syncInfo_(sheet, plan, out) {
       });
     });
   });
+}
+
+// ---------- updating itself from GitHub ----------
+/**
+ * Run once from the editor, after turning on the Apps Script API and pasting
+ * appsscript.json and this file: asks for the permissions, makes the secret
+ * code if there is none yet and moves the web app to this version.
+ */
+function installeer() {
+  var token = setup();
+  var res = update_(true);
+  Logger.log(res.deployments
+    ? 'Klaar: de web-app draait nu versie ' + res.version + ' en werkt zichzelf voortaan bij. Code: ' + token
+    : 'Code bijgewerkt, maar er is nog geen web-app: Implementeren > Nieuwe implementatie > Web-app. Code: ' + token);
+}
+
+function scriptApi_(method, path, payload) {
+  var opts = {
+    method: method, muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
+  };
+  if (payload) { opts.contentType = 'application/json'; opts.payload = JSON.stringify(payload); }
+  var res = UrlFetchApp.fetch(SCRIPT_API + ScriptApp.getScriptId() + path, opts);
+  var text = res.getContentText(), j = {};
+  try { j = JSON.parse(text || '{}'); } catch (e) { j = {}; }
+  if (res.getResponseCode() >= 300) {
+    var msg = (j.error && j.error.message) || text.slice(0, 200);
+    if (/Apps Script API|not enabled|has not been used|disabled/i.test(msg)) {
+      msg = 'zet eerst de Apps Script API aan op script.google.com/home/usersettings';
+    } else if (res.getResponseCode() === 403) {
+      msg = 'geen toestemming: voer installeer() eenmalig uit in de editor (' + msg + ')';
+    }
+    throw new Error('Bijwerken niet gelukt: ' + msg);
+  }
+  return j;
+}
+
+function source_(name) {
+  var res = UrlFetchApp.fetch(SOURCE + name + '?t=' + Date.now(), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) { throw new Error(name + ' niet gevonden op GitHub (' + res.getResponseCode() + ')'); }
+  return res.getContentText();
+}
+
+/**
+ * Replaces this file and the manifest with the ones on GitHub (main), keeps
+ * any other files and the project's time zone, saves a version and moves
+ * every web app deployment to it, so the web app URL stays the same.
+ * Does nothing when GitHub has no newer SCRIPT_VERSION, unless forced.
+ */
+function update_(force) {
+  var code = source_('Code.gs');
+  var m = /var SCRIPT_VERSION = (\d+);/.exec(code);
+  var remote = m ? Number(m[1]) : 0;
+  if (!remote) { throw new Error('Geen SCRIPT_VERSION in Code.gs op GitHub'); }
+  if (remote <= SCRIPT_VERSION && !force) { return { ok: true, updated: false }; }
+  var manifest = JSON.parse(source_('appsscript.json'));
+  var files = scriptApi_('get', '/content').files || [], replaced = false;
+  files = files.map(function (f) {
+    if (f.name === 'appsscript') {
+      try { manifest.timeZone = JSON.parse(f.source).timeZone || manifest.timeZone; } catch (e) { /* keep GitHub's */ }
+      return null;
+    }
+    if (f.type === 'SERVER_JS' && /Trainingsgids <-> Google Sheet sync/.test(f.source)) {
+      replaced = true;
+      return { name: f.name, type: f.type, source: code };
+    }
+    return { name: f.name, type: f.type, source: f.source };
+  }).filter(Boolean);
+  if (!replaced) { files.push({ name: 'Code', type: 'SERVER_JS', source: code }); }
+  files.push({ name: 'appsscript', type: 'JSON', source: JSON.stringify(manifest, null, 2) });
+  scriptApi_('put', '/content', { files: files });
+  var label = 'Trainingsgids script ' + remote;
+  var version = scriptApi_('post', '/versions', { description: label }).versionNumber;
+  var deployments = (scriptApi_('get', '/deployments').deployments || []).filter(function (d) {
+    return d.deploymentConfig && d.deploymentConfig.versionNumber &&
+      (d.entryPoints || []).some(function (e) { return e.entryPointType === 'WEB_APP'; });
+  });
+  deployments.forEach(function (d) {
+    scriptApi_('put', '/deployments/' + d.deploymentId, {
+      deploymentConfig: { scriptId: ScriptApp.getScriptId(), versionNumber: version, manifestFileName: 'appsscript', description: label }
+    });
+  });
+  return { ok: true, updated: true, from: SCRIPT_VERSION, to: remote, deployments: deployments.length };
 }
