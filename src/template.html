@@ -2010,23 +2010,11 @@
             </div>
         </div>
         <div class="card-plain" id="wk-setup" hidden>
-            <h3 class="mini-title">Eenmalig instellen</h3>
-            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen sleutel voor nodig:</p>
-            <ol class="settings-steps">
-                <li>Maak een gratis account op <a href="https://account.heigit.org" target="_blank" rel="noopener">account.heigit.org</a> en bevestig je e-mailadres.</li>
-                <li>Maak in het dashboard een sleutel aan (Standard, gratis).</li>
-                <li>Plak de sleutel hieronder.</li>
-            </ol>
-            <form id="wk-key-form" class="sync-form">
-                <label>Sleutel
-                    <input id="wk-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-                </label>
-                <div class="log-actions">
-                    <button type="submit">Opslaan</button>
-                    <button type="button" id="wk-key-forget">Wissen</button>
-                </div>
-                <p class="noscript-note">De sleutel wordt alleen in deze browser bewaard.</p>
-            </form>
+            <h3 class="mini-title">Eerst een sleutel instellen</h3>
+            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen sleutel voor nodig. Die stel je één keer in bij Instellingen › Wandelen.</p>
+            <div class="log-actions">
+                <button type="button" id="wk-setup-go">Sleutel instellen</button>
+            </div>
         </div>
         <div class="card-plain">
             <div class="theme-switch wk-unit" role="group" aria-label="Afstand in">
@@ -2158,6 +2146,23 @@
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Wandelen</h3>
+            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen sleutel voor nodig:</p>
+            <ol class="settings-steps">
+                <li>Maak een gratis account op <a href="https://account.heigit.org" target="_blank" rel="noopener">account.heigit.org</a> en bevestig je e-mailadres.</li>
+                <li>Maak in het dashboard een sleutel aan (Standard, gratis).</li>
+                <li>Plak de sleutel hieronder en tik op Opslaan.</li>
+            </ol>
+            <form id="wk-key-form" class="sync-form">
+                <label>Sleutel
+                    <input id="wk-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </label>
+                <div class="log-actions">
+                    <button type="submit">Opslaan</button>
+                    <button type="button" id="wk-key-forget">Wissen</button>
+                </div>
+                <p class="sync-status" id="wk-key-status" aria-live="polite"></p>
+                <p class="noscript-note">De sleutel wordt alleen in deze browser bewaard.</p>
+            </form>
             <label class="wake-switch">
                 <input type="checkbox" id="wk-speak-pref" checked>
                 <span>Gesproken aanwijzingen<small>Afslagen en een waarschuwing als je van de route raakt</small></span>
@@ -2166,9 +2171,6 @@
                 <span><input type="number" id="wk-stride" inputmode="numeric" min="40" max="120" step="1" value="75"> cm</span>
             </label>
             <p class="noscript-note">Om stappen om te rekenen naar afstand. Meet het zo: loop 10 gewone stappen en deel de afstand door 10. Gemiddeld is dat 70 à 80 cm, ongeveer 41% van je lengte. Gelopen stappen zijn een schatting: de GPS-afstand gedeeld door je staplengte.</p>
-            <div class="log-actions">
-                <button type="button" id="wk-key-edit">Sleutel wijzigen</button>
-            </div>
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Logboek</h3>
