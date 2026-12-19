@@ -21,6 +21,11 @@
  * Shortcut can post the daily step count. Every request needs the secret code
  * from the script properties.
  *
+ * The guide's settings (route key, walk preferences, saved routes, theme and
+ * the like) are kept as a backup in the script properties, not in a tab, and
+ * go back with "restore". A device that has not restored yet cannot overwrite
+ * a backup that is already there (see saveSettings_).
+ *
  * The guide is leading for the exercises too: each request carries its plan
  * (the exercises per day, in the order of the sheet's # column, with name,
  * muscles, bench, sets x reps and rest). The script keeps that order and
@@ -30,7 +35,7 @@
 
 // Raise this with every change to this file: the guide is built with this
 // number and shows the update steps while the sheet's script is older.
-var SCRIPT_VERSION = 4;
+var SCRIPT_VERSION = 5;
 
 var TRAINING_SHEET = 'Trainingsschema & Logboek';
 var WEIGHT_SHEET = 'Gewicht & Metingen';
@@ -472,6 +477,7 @@ function sync_(ss, props, body) {
   if (validPlan_(body.plan)) { syncInfo_(sheet_(ss, TRAINING_SHEET), body.plan, out); }
   saveLog_(ss, entries, weights, notes);
   syncWalks_(ss, body.walks, anchor, out);
+  saveSettings_(props, body.settings, out);
   SpreadsheetApp.flush();
   out.anchor = anchor;
   out.weeks.sort(function (a, b) { return a - b; });
@@ -607,7 +613,42 @@ function restore_(ss, props) {
     var k = key.split('|');
     return { date: k[0], id: k[1], sets: log.sets[key] };
   });
-  return { ok: true, entries: entries, weights: log.weights, notes: log.notes, fromWeeks: fromWeeks, walks: readWalkList_(ss) };
+  return { ok: true, entries: entries, weights: log.weights, notes: log.notes, fromWeeks: fromWeeks, walks: readWalkList_(ss),
+    settings: readSettings_(props) };
+}
+
+// ---------- the guide's settings (script properties) ----------
+// A property holds at most 9 kB, so the JSON is split; 2500 characters stay below that even in UTF-8.
+var SETTINGS_CHUNK = 2500;
+var SETTINGS_MAX = 400000;
+
+/** The settings backup: { localStorage key: stored text }, or null when there is none. */
+function readSettings_(props) {
+  var n = Number(props.getProperty('SETTINGS_N') || 0), text = '';
+  if (!n) { return null; }
+  for (var i = 0; i < n; i++) { text += props.getProperty('SETTINGS_' + i) || ''; }
+  try { return JSON.parse(text); } catch (e) { return null; }
+}
+
+/**
+ * Stores the settings the guide sends: { data: {key: text}, base: true when the
+ * device restored from (or made) this backup }. A device without base, such as
+ * a new install, may only make the first backup, never replace one: out.settings
+ * tells the guide 'saved', 'kept' or 'too-big'.
+ */
+function saveSettings_(props, settings, out) {
+  if (!settings || !settings.data || typeof settings.data !== 'object') { return; }
+  var old = Number(props.getProperty('SETTINGS_N') || 0);
+  if (old && !settings.base) { out.settings = 'kept'; return; }
+  var text = JSON.stringify(settings.data);
+  if (text.length > SETTINGS_MAX) { out.settings = 'too-big'; return; }
+  var n = Math.max(1, Math.ceil(text.length / SETTINGS_CHUNK)), all = {};
+  for (var i = 0; i < n; i++) { all['SETTINGS_' + i] = text.slice(i * SETTINGS_CHUNK, (i + 1) * SETTINGS_CHUNK); }
+  all.SETTINGS_N = String(n);
+  all.SETTINGS_AT = new Date().toISOString();
+  props.setProperties(all);
+  for (var j = n; j < old; j++) { props.deleteProperty('SETTINGS_' + j); }
+  out.settings = 'saved';
 }
 
 // ---------- walks (tab "Wandelingen") ----------
