@@ -2010,10 +2010,10 @@
             </div>
         </div>
         <div class="card-plain" id="wk-setup" hidden>
-            <h3 class="mini-title">Eerst een sleutel instellen</h3>
-            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen sleutel voor nodig. Die stel je één keer in bij Instellingen › Wandelen.</p>
+            <h3 class="mini-title">Eerst een API-key instellen</h3>
+            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen API-key voor nodig. Die stel je één keer in bij Instellingen › Wandelen.</p>
             <div class="log-actions">
-                <button type="button" id="wk-setup-go">Sleutel instellen</button>
+                <button type="button" id="wk-setup-go">API-key instellen</button>
             </div>
         </div>
         <div class="card-plain">
@@ -2146,14 +2146,14 @@
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Wandelen</h3>
-            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen sleutel voor nodig:</p>
+            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen API-key voor nodig:</p>
             <ol class="settings-steps">
                 <li>Maak een gratis account op <a href="https://account.heigit.org" target="_blank" rel="noopener">account.heigit.org</a> en bevestig je e-mailadres.</li>
-                <li>Maak in het dashboard een sleutel aan (Standard, gratis).</li>
-                <li>Plak de sleutel hieronder en tik op Opslaan.</li>
+                <li>Maak in het dashboard een API-key aan (Standard, gratis).</li>
+                <li>Plak de API-key hieronder en tik op Opslaan.</li>
             </ol>
             <form id="wk-key-form" class="sync-form">
-                <label>Sleutel
+                <label>API-key
                     <input id="wk-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
                 </label>
                 <div class="log-actions">
@@ -2161,7 +2161,7 @@
                     <button type="button" id="wk-key-forget">Wissen</button>
                 </div>
                 <p class="sync-status" id="wk-key-status" aria-live="polite"></p>
-                <p class="noscript-note">De sleutel wordt alleen in deze browser bewaard.</p>
+                <p class="noscript-note">De API-key wordt alleen in deze browser bewaard.</p>
             </form>
             <label class="wake-switch">
                 <input type="checkbox" id="wk-speak-pref" checked>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="2ad6326d">
+    <meta name="tg-build" content="810beef6">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -2522,10 +2522,10 @@
             </div>
         </div>
         <div class="card-plain" id="wk-setup" hidden>
-            <h3 class="mini-title">Eerst een sleutel instellen</h3>
-            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen sleutel voor nodig. Die stel je één keer in bij Instellingen › Wandelen.</p>
+            <h3 class="mini-title">Eerst een API-key instellen</h3>
+            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen API-key voor nodig. Die stel je één keer in bij Instellingen › Wandelen.</p>
             <div class="log-actions">
-                <button type="button" id="wk-setup-go">Sleutel instellen</button>
+                <button type="button" id="wk-setup-go">API-key instellen</button>
             </div>
         </div>
         <div class="card-plain">
@@ -2658,14 +2658,14 @@
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Wandelen</h3>
-            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen sleutel voor nodig:</p>
+            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen API-key voor nodig:</p>
             <ol class="settings-steps">
                 <li>Maak een gratis account op <a href="https://account.heigit.org" target="_blank" rel="noopener">account.heigit.org</a> en bevestig je e-mailadres.</li>
-                <li>Maak in het dashboard een sleutel aan (Standard, gratis).</li>
-                <li>Plak de sleutel hieronder en tik op Opslaan.</li>
+                <li>Maak in het dashboard een API-key aan (Standard, gratis).</li>
+                <li>Plak de API-key hieronder en tik op Opslaan.</li>
             </ol>
             <form id="wk-key-form" class="sync-form">
-                <label>Sleutel
+                <label>API-key
                     <input id="wk-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
                 </label>
                 <div class="log-actions">
@@ -2673,7 +2673,7 @@
                     <button type="button" id="wk-key-forget">Wissen</button>
                 </div>
                 <p class="sync-status" id="wk-key-status" aria-live="polite"></p>
-                <p class="noscript-note">De sleutel wordt alleen in deze browser bewaard.</p>
+                <p class="noscript-note">De API-key wordt alleen in deze browser bewaard.</p>
             </form>
             <label class="wake-switch">
                 <input type="checkbox" id="wk-speak-pref" checked>
@@ -2694,7 +2694,7 @@
             </div>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie 2ad6326d · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 810beef6 · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -4695,8 +4695,8 @@
     function getKey() { return String(lsGet(KEY_KEY, "") || "").trim(); }
     function orsError(status, j) {
         var err = j && j.error, msg = err && (err.message || (typeof err === "string" ? err : "")) || "", code = err && err.code;
-        if (status === 401 || status === 403) { return "De sleutel wordt niet geaccepteerd. Controleer hem bij Instellingen › Wandelen."; }
-        if (status === 429) { return "Even te veel aanvragen voor de gratis sleutel. Probeer het over een minuut opnieuw."; }
+        if (status === 401 || status === 403) { return "De API-key wordt niet geaccepteerd. Controleer hem bij Instellingen › Wandelen."; }
+        if (status === 429) { return "Even te veel aanvragen voor de gratis API-key. Probeer het over een minuut opnieuw."; }
         if (code === 2010) { return "Geen pad gevonden bij het startpunt. Kies een startpunt dichter bij een weg of pad."; }
         if (code === 2009) { return "Er is hier geen rondje van deze lengte te vinden. Probeer een andere afstand of een ander startpunt."; }
         return "De routeservice gaf een fout (" + status + (msg ? ": " + msg : "") + ").";
@@ -4961,7 +4961,7 @@
 
     function generate() {
         if (busy) { return; }
-        if (!getKey()) { showSetup(true); setStatus("Stel eerst je sleutel in (Instellingen › Wandelen).", "err"); return; }
+        if (!getKey()) { showSetup(true); setStatus("Stel eerst je API-key in (Instellingen › Wandelen).", "err"); return; }
         var need = startLL ? Promise.resolve(startLL) : (prefs.start === "gps" ? locate() : Promise.reject(new Error(
             prefs.start === "map" ? "Tik eerst op de kaart waar je wilt starten." : "Zoek eerst een adres als startpunt.")));
         need.then(function (start) {
@@ -5570,7 +5570,7 @@
         ev.preventDefault();
         var text = $("wk-search").value.trim(), list = $("wk-search-results");
         if (!text) { return; }
-        if (!getKey()) { showSetup(true); setStartNote("Stel eerst je sleutel in (Instellingen › Wandelen)."); return; }
+        if (!getKey()) { showSetup(true); setStartNote("Stel eerst je API-key in (Instellingen › Wandelen)."); return; }
         list.innerHTML = '<li class="empty-note">Zoeken…</li>';
         geocode(text).then(function (res) {
             list.innerHTML = res.length ? "" : '<li class="empty-note">Niets gevonden.</li>';
@@ -5648,13 +5648,13 @@
         lsSet(KEY_KEY, k);
         showSetup(false);
         setStatus("");
-        keyStatus("Sleutel bewaard. Je kunt routes maken in het tabblad Wandelen.", "ok");
+        keyStatus("API-key bewaard. Je kunt routes maken in het tabblad Wandelen.", "ok");
     });
     $("wk-key-forget").addEventListener("click", function () {
         lsSet(KEY_KEY, null);
         $("wk-key").value = "";
         showSetup(true);
-        keyStatus("Sleutel gewist.");
+        keyStatus("API-key gewist.");
     });
     $("wk-key").value = getKey();
     // from the Wandelen tab to the key form on the Instellingen page
