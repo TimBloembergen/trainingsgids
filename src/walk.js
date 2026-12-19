@@ -831,6 +831,38 @@
         clearInterval(tickId);
         if (wake) { wake.release().catch(function () { /* already gone */ }); wake = null; }
     }
+    // Apple Health: a web app cannot write to it, so the Opdrachten shortcut "Wandeling loggen" does (iPhone/iPad).
+    // Same hand-off as "Training loggen" in the guide: the walk goes along as JSON text.
+    var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var SHORTCUT = "Wandeling loggen";
+    // the guide's switch "Automatisch opslaan na een training of wandeling" (Instellingen › Apple Gezondheid)
+    function healthAuto() {
+        try { return localStorage.getItem("tg:health-auto") !== "off"; } catch (e) { return true; }
+    }
+    function bodyKg() {
+        var w = (lsGet("tg:body:v1", {}) || {}).weights || {};
+        var days = Object.keys(w).filter(function (d) { return w[d] !== null && w[d] !== "" && isFinite(+w[d]) && +w[d] > 0; }).sort();
+        return days.length ? +w[days[days.length - 1]] : 80;
+    }
+    // kcal = MET x kg x hours, with the walking MET for the pace (Compendium of Physical Activities)
+    function walkKcal(m, s) {
+        var kmh = s > 0 ? m / s * 3.6 : 0;
+        var met = kmh < 3.2 ? 2.0 : kmh < 4 ? 2.8 : kmh < 5 ? 3.5 : kmh < 5.6 ? 4.3 : kmh < 6.4 ? 5.0 : 6.3;
+        return Math.round(met * bodyKg() * s / 3600);
+    }
+    function healthUrl(w, now) {
+        var input = {
+            duur: Math.max(1, Math.round(w.dur / 60)), geleden: Math.max(1, Math.round((now - w.start) / 60000)),
+            kcal: walkKcal(w.walked, w.dur), km: Math.round(w.walked / 10) / 100, naam: w.name || "Wandeling"
+        };
+        return "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT) + "&input=text&text=" + encodeURIComponent(JSON.stringify(input));
+    }
+    function toHealth(w, auto) {
+        $("wk-done-health").textContent = "↻ Opnieuw naar Apple Gezondheid";
+        $("wk-done-hnote").textContent = (auto ? "Je wandeling is naar Apple Gezondheid gestuurd via je opdracht \"" + SHORTCUT + "\"." :
+            "De opdracht \"" + SHORTCUT + "\" wordt gestart.") + " Veeg daarna terug naar de gids.";
+        location.href = healthUrl(w, Date.now());
+    }
     function finish(arrived, endMs) {
         var f = F;
         if (!f) { return; }
@@ -868,6 +900,12 @@
             "<div><span>Tijd</span><b>" + clock(el) + "</b></div>" +
             "<div><span>Tempo</span><b>" + pace(el, f.walked) + "</b></div>";
         $("wk-done").hidden = false;
+        $("wk-done-health").hidden = !(IOS && entry);
+        $("wk-done-health").textContent = "❤ Opslaan in Apple Gezondheid";
+        $("wk-done-hnote").textContent = "";
+        $("wk-done-health").onclick = function () { toHealth(entry, false); };
+        // like Einde workout: straight to the shortcut. If iOS does not open it (no tap, e.g. on arrival), the button stays.
+        if (IOS && entry && healthAuto()) { toHealth(entry, true); }
         if (fmap && fl.walked) {
             // show the whole route with the track you walked on it
             if (f.track.length > 1) { fl.walked.setLatLngs(f.track).setStyle({ color: "#a855f7" }); } else { fl.walked.setLatLngs([]); }
