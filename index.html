@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="d4ae1f65">
+    <meta name="tg-build" content="5ec011c6">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -2602,8 +2602,14 @@
             <div class="log-actions">
                 <button type="button" id="sync-now">⟳ Sync naar sheet</button>
                 <button type="button" id="sync-toggle" aria-expanded="false" aria-controls="sync-form">Sync instellen</button>
+                <button type="button" id="sync-link" hidden>Koppelcode kopiëren</button>
             </div>
+            <p class="noscript-note" id="sync-link-note" hidden>Met je koppelcode zet je de app op een nieuwe telefoon of na opnieuw installeren in één keer klaar: plak hem bij Sync instellen en zet alles terug uit je sheet. Bewaar hem veilig, bijvoorbeeld bij je wachtwoorden: wie hem heeft, kan in je sheet schrijven.</p>
             <form id="sync-form" class="sync-form" hidden>
+                <label>Koppelcode
+                    <input id="sync-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Plak hier je koppelcode">
+                </label>
+                <p class="noscript-note">Of vul de link en de code hieronder zelf in.</p>
                 <label>Web-app-link
                     <input id="sync-url" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
                 </label>
@@ -2697,7 +2703,7 @@
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Logboek</h3>
-            <p class="settings-text">Je sets worden op dit apparaat bewaard en via de sync in je Google Sheet gezet. De sheet houdt een volledige kopie bij in het tabblad "App-logboek". Je wandelingen komen in het tabblad "Wandelingen".</p>
+            <p class="settings-text">Je sets worden op dit apparaat bewaard en via de sync in je Google Sheet gezet. De sheet houdt een volledige kopie bij in het tabblad "App-logboek". Je wandelingen komen in het tabblad "Wandelingen". Ook je instellingen gaan mee als backup: je API-key, staplengte, gesproken aanwijzingen, bewaarde routes, thema en de schakelaars voor het scherm en Apple Gezondheid.</p>
             <p class="sync-status" id="restore-status" aria-live="polite"></p>
             <div class="log-actions">
                 <button type="button" id="log-restore">⤓ Herstel uit sheet</button>
@@ -2705,7 +2711,7 @@
             </div>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie d4ae1f65 · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 5ec011c6 · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -3549,8 +3555,25 @@
         syncStatus.className = "sync-status" + (kind ? " " + kind : "");
         // a failed (auto) sync is shown in the top bar on every page
         document.getElementById("sync-warn").hidden = !(sync.pending && configured());
+        document.getElementById("sync-link").hidden = !configured();
+        document.getElementById("sync-link-note").hidden = !configured();
     }
     function configured() { return URL_RE.test(sync.url || "") && !!sync.token; }
+    // koppelcode: the guide's address with #koppel=<web app link and code, base64url>; it works as a link and pasted in the form
+    function koppelCode() {
+        var b = btoa(unescape(encodeURIComponent(JSON.stringify({ u: sync.url, t: sync.token }))));
+        return location.origin + location.pathname + "#koppel=" + b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    function readKoppel(text) {
+        var m = /koppel=([\w-]+)/.exec(String(text || ""));
+        if (!m) { return null; }
+        try {
+            var s = m[1].replace(/-/g, "+").replace(/_/g, "/");
+            while (s.length % 4) { s += "="; }
+            var o = JSON.parse(decodeURIComponent(escape(atob(s))));
+            return URL_RE.test(o.u || "") && o.t ? { url: o.u, token: String(o.t) } : null;
+        } catch (e) { return null; }
+    }
     function showForm(show) {
         syncForm.hidden = !show;
         syncToggle.setAttribute("aria-expanded", show ? "true" : "false");
@@ -3589,8 +3612,46 @@
             };
         });
     }
+    // ---------- settings backup in the sheet (the script keeps it in its properties) ----------
+    var SETTINGS_KEYS = ["tg:ors-key", "tg:walk-prefs", "tg:walk-favs", "tg:theme", "tg:health-auto", "tg:wake"];
+    // { base: this device restored the backup or made the first one, hash: of what the sheet has from it }
+    var SETTINGS_STATE = "tg:settings-sync";
+    function settingsData() {
+        var d = {};
+        SETTINGS_KEYS.forEach(function (k) {
+            try {
+                var v = localStorage.getItem(k);
+                if (v !== null && k === "tg:walk-prefs") {
+                    // not where the last route started: that changes with every route and is no setting
+                    var p = JSON.parse(v) || {};
+                    delete p.lastStart;
+                    delete p.startLabel;
+                    v = JSON.stringify(p);
+                }
+                if (v !== null) { d[k] = v; }
+            } catch (e) { /* ignore */ }
+        });
+        return d;
+    }
+    function hashText(s) {
+        var h = 5381;
+        for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; }
+        return (h >>> 0).toString(36) + "." + s.length;
+    }
+    function settingsState() {
+        try { return JSON.parse(localStorage.getItem(SETTINGS_STATE)) || {}; } catch (e) { return {}; }
+    }
+    function saveSettingsState(s) {
+        try { localStorage.setItem(SETTINGS_STATE, JSON.stringify(s)); } catch (e) { /* ignore */ }
+    }
+    // only when something changed since the sheet last got them
+    function settingsPayload() {
+        var d = settingsData(), st = settingsState(), h = hashText(JSON.stringify(d));
+        return st.hash === h ? null : { data: d, base: !!st.base, hash: h };
+    }
+
     // the script in the sheet: the guide is built with this version of tools/apps-script/Code.gs
-    var SCRIPT_WANT = 4;
+    var SCRIPT_WANT = 5;
     var scriptSetup = document.getElementById("script-setup");
     function scriptNote(text, kind) {
         var el = document.getElementById("script-setup-status");
@@ -3664,15 +3725,20 @@
         }
         if (syncBusy) { syncAgain = true; return; }
         syncBusy = true;
-        var result = null, walks = walksPayload();
+        var result = null, walks = walksPayload(), settings = settingsPayload();
         status("Bezig met syncen…");
         fetch(sync.url, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({ token: sync.token, entries: payload(), weights: body.weights, notes: body.notes, plan: plan(), walks: walks })
+            body: JSON.stringify({ token: sync.token, entries: payload(), weights: body.weights, notes: body.notes, plan: plan(), walks: walks,
+                settings: settings ? { data: settings.data, base: settings.base } : undefined })
         }).then(function (r) { return r.json(); }).then(function (res) {
             if (!res.ok) { throw new Error(res.error || "Onbekende fout"); }
             if (res.walks !== undefined) { markWalksSent(walks.map(function (w) { return w.id; })); }
+            if (settings && res.settings) {
+                // 'kept': the sheet has another device's backup, which only a restore may replace
+                saveSettingsState({ base: settings.base || res.settings === "saved", hash: res.settings === "too-big" ? null : settings.hash });
+            }
             sync.last = Date.now();
             sync.pending = false;
             saveSync();
@@ -3686,7 +3752,10 @@
             if (res.changed) { parts.push(res.changed + " cel" + (res.changed === 1 ? "" : "len") + " bijgewerkt (week " + res.weeks.join(", ") + ")"); }
             if (res.info) { parts.push(res.info + " oefeninginfo-cel" + (res.info === 1 ? "" : "len") + " bijgewerkt"); }
             if (res.walks) { parts.push(res.walks + " wandeling" + (res.walks === 1 ? "" : "en") + " bijgewerkt"); }
+            if (settings && res.settings === "saved") { parts.push("instellingen bewaard"); }
             var msg = parts.length ? parts.join(", ") : "sheet was al bij";
+            if (settings && res.settings === "kept") { msg += ". In je sheet staat al een backup van je instellingen: tik op Herstel uit sheet om die terug te zetten"; }
+            if (settings && res.settings === "too-big") { msg += ". Instellingen niet bewaard: te groot (verwijder wat bewaarde routes)"; }
             if (walks.length && res.walks === undefined) { msg += ". Wandelingen nog niet gesynct: werk eerst het script in je sheet bij (zie hieronder)"; }
             if (res.skipped && res.skipped.length) { msg += ". Niet in de sheet: " + res.skipped.join(", "); }
             status("✓ Gesynct: " + msg + ".", "ok");
@@ -3711,6 +3780,24 @@
     document.getElementById("sync-token").value = sync.token || "";
     document.getElementById("sync-auto").checked = sync.auto !== false;
     syncToggle.addEventListener("click", function () { showForm(syncForm.hidden); });
+    function submitSync() {
+        if (syncForm.requestSubmit) { syncForm.requestSubmit(); } else { syncForm.dispatchEvent(new Event("submit", { cancelable: true })); }
+    }
+    // pasting a koppelcode fills in the link and the code and saves them
+    document.getElementById("sync-code").addEventListener("input", function () {
+        var k = readKoppel(this.value);
+        if (!k) { if (this.value.trim()) { status("Dat is geen geldige koppelcode.", "err"); } return; }
+        this.value = "";
+        document.getElementById("sync-url").value = k.url;
+        document.getElementById("sync-token").value = k.token;
+        submitSync();
+    });
+    document.getElementById("sync-link").addEventListener("click", function () {
+        var b = this, label = b.textContent;
+        var done = function () { b.textContent = "✓ gekopieerd"; setTimeout(function () { b.textContent = label; }, 2500); };
+        if (!navigator.clipboard) { prompt("Je koppelcode:", koppelCode()); return; }
+        navigator.clipboard.writeText(koppelCode()).then(done, function () { prompt("Je koppelcode:", koppelCode()); });
+    });
     document.getElementById("sync-now").addEventListener("click", function () { syncNow(false); });
     syncForm.addEventListener("submit", function (ev) {
         ev.preventDefault();
@@ -3725,7 +3812,7 @@
         showForm(false);
         // a new install: offer to get the logbook back before anything else
         var empty = !Object.keys(data).some(function (id) { return (data[id] || []).some(hasDone); });
-        if (empty && confirm("Je logboek op dit apparaat is leeg. Logboek uit je sheet terugzetten?")) {
+        if (empty && confirm("Je logboek op dit apparaat is leeg. Logboek, wandelingen en instellingen uit je sheet terugzetten?")) {
             idleStatus();
             restoreFromSheet();
             return;
@@ -3777,6 +3864,15 @@
             });
             walks.sort(function (a, b) { return b.start - a.start; });
             try { localStorage.setItem(WALKS_KEY, JSON.stringify(walks)); } catch (e) { /* ignore */ }
+            // settings: a device that made or restored the backup keeps its own; a new install takes the sheet's
+            var gotSettings = false;
+            if (res.settings && !settingsState().base) {
+                Object.keys(res.settings).forEach(function (k) {
+                    if (SETTINGS_KEYS.indexOf(k) < 0 || typeof res.settings[k] !== "string") { return; }
+                    try { localStorage.setItem(k, res.settings[k]); gotSettings = true; } catch (e) { /* ignore */ }
+                });
+                saveSettingsState({ base: true, hash: hashText(JSON.stringify(settingsData())) });
+            }
             var extra = 0;
             Object.keys(res.weights || {}).forEach(function (d) {
                 if (body.weights[d] === undefined) { body.weights[d] = res.weights[d]; extra++; }
@@ -3787,7 +3883,7 @@
             save();
             saveBody();
             restoreStatus.textContent = "✓ " + added + " training" + (added === 1 ? "" : "en") + ", " + extra + " wegingen/notities en " +
-                walksAdded + " wandeling" + (walksAdded === 1 ? "" : "en") + " teruggezet. De gids laadt opnieuw…";
+                walksAdded + " wandeling" + (walksAdded === 1 ? "" : "en") + (gotSettings ? " en je instellingen" : "") + " teruggezet. De gids laadt opnieuw…";
             restoreStatus.className = "sync-status ok";
             setTimeout(function () { location.reload(); }, 1500);
         }).catch(function (err) {
@@ -3796,7 +3892,7 @@
         });
     }
     document.getElementById("log-restore").addEventListener("click", function () {
-        if (confirm("Logboek uit je sheet terugzetten? Wat al op dit apparaat staat, blijft staan; alleen ontbrekende trainingen worden toegevoegd.")) {
+        if (confirm("Logboek, wandelingen en instellingen uit je sheet terugzetten? Wat al op dit apparaat staat, blijft staan; alleen wat ontbreekt wordt toegevoegd.")) {
             restoreFromSheet();
         }
     });
@@ -3808,6 +3904,18 @@
         idleStatus();
     });
     window.addEventListener("online", function () { if (sync.pending) { syncNow(true); } });
+    // opened through a koppelcode link: set up the sync on this device (and offer the restore when it is empty)
+    (function () {
+        var k = readKoppel(location.hash);
+        if (!k) { return; }
+        try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
+        var to = document.querySelector('label[for="tab7"]');
+        if (to) { to.click(); }
+        document.getElementById("sync-url").value = k.url;
+        document.getElementById("sync-token").value = k.token;
+        showForm(true);
+        setTimeout(submitSync, 300);
+    })();
     document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible" && sync.pending && configured()) { syncNow(true); }
     });
