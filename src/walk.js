@@ -55,7 +55,7 @@
     }
     function newSeed() { return Math.floor(Math.random() * 100000); }
     function nf(n) { return Math.round(n).toLocaleString("nl-NL"); }
-    // steps are estimated from the distance and your step length (Instellingen wandelen)
+    // steps are estimated from the distance and your step length (Instellingen › Wandelen)
     function stepsOf(m, round) { return Math.round(m / prefs.stride / (round || 100)) * (round || 100); }
     function inSteps() { return prefs.unit === "steps"; }
     function amount(m) { return inSteps() ? "±" + nf(stepsOf(m)) + " stappen" : km(m); }
@@ -162,8 +162,8 @@
     function getKey() { return String(lsGet(KEY_KEY, "") || "").trim(); }
     function orsError(status, j) {
         var err = j && j.error, msg = err && (err.message || (typeof err === "string" ? err : "")) || "", code = err && err.code;
-        if (status === 401 || status === 403) { return "De sleutel wordt niet geaccepteerd. Controleer hem via Sleutel wijzigen."; }
-        if (status === 429) { return "Even te veel aanvragen voor de gratis sleutel. Probeer het over een minuut opnieuw."; }
+        if (status === 401 || status === 403) { return "De API-key wordt niet geaccepteerd. Controleer hem bij Instellingen › Wandelen."; }
+        if (status === 429) { return "Even te veel aanvragen voor de gratis API-key. Probeer het over een minuut opnieuw."; }
         if (code === 2010) { return "Geen pad gevonden bij het startpunt. Kies een startpunt dichter bij een weg of pad."; }
         if (code === 2009) { return "Er is hier geen rondje van deze lengte te vinden. Probeer een andere afstand of een ander startpunt."; }
         return "De routeservice gaf een fout (" + status + (msg ? ": " + msg : "") + ").";
@@ -428,7 +428,7 @@
 
     function generate() {
         if (busy) { return; }
-        if (!getKey()) { showSetup(true); setStatus("Vul eerst je sleutel in.", "err"); return; }
+        if (!getKey()) { showSetup(true); setStatus("Stel eerst je API-key in (Instellingen › Wandelen).", "err"); return; }
         var need = startLL ? Promise.resolve(startLL) : (prefs.start === "gps" ? locate() : Promise.reject(new Error(
             prefs.start === "map" ? "Tik eerst op de kaart waar je wilt starten." : "Zoek eerst een adres als startpunt.")));
         need.then(function (start) {
@@ -944,10 +944,11 @@
     }
 
     // ---------- setup (key) ----------
-    function showSetup(open) {
-        var s = $("wk-setup");
-        s.hidden = !open;
-        if (open) { $("wk-key").value = getKey(); }
+    // the key is set on the Instellingen page (card Wandelen); the Wandelen tab only says so while there is none
+    function showSetup(open) { $("wk-setup").hidden = !open; }
+    function keyStatus(text, cls) {
+        $("wk-key-status").textContent = text || "";
+        $("wk-key-status").className = "sync-status" + (cls ? " " + cls : "");
     }
 
     // ---------- wiring ----------
@@ -1036,7 +1037,7 @@
         ev.preventDefault();
         var text = $("wk-search").value.trim(), list = $("wk-search-results");
         if (!text) { return; }
-        if (!getKey()) { showSetup(true); setStartNote("Vul eerst je sleutel in."); return; }
+        if (!getKey()) { showSetup(true); setStartNote("Stel eerst je API-key in (Instellingen › Wandelen)."); return; }
         list.innerHTML = '<li class="empty-note">Zoeken…</li>';
         geocode(text).then(function (res) {
             list.innerHTML = res.length ? "" : '<li class="empty-note">Niets gevonden.</li>';
@@ -1113,14 +1114,25 @@
         if (!k) { return; }
         lsSet(KEY_KEY, k);
         showSetup(false);
-        setStatus("Sleutel bewaard. Je kunt routes maken.", "ok");
+        setStatus("");
+        keyStatus("API-key bewaard. Je kunt routes maken in het tabblad Wandelen.", "ok");
     });
     $("wk-key-forget").addEventListener("click", function () {
         lsSet(KEY_KEY, null);
         $("wk-key").value = "";
-        setStatus("Sleutel gewist.");
+        showSetup(true);
+        keyStatus("API-key gewist.");
     });
-    $("wk-key-edit").addEventListener("click", function () { showSetup($("wk-setup").hidden); });
+    $("wk-key").value = getKey();
+    // from the Wandelen tab to the key form on the Instellingen page
+    $("wk-setup-go").addEventListener("click", function () {
+        var to = document.querySelector('label[for="tab7"]');
+        if (to) { to.click(); }
+        setTimeout(function () {
+            $("wk-key-form").scrollIntoView({ block: "center" });
+            $("wk-key").focus();
+        }, 50);
+    });
 
     document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible") { keepAwake(); renderFollow(); } else { persist(true); }

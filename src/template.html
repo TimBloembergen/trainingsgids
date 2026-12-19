@@ -2010,23 +2010,11 @@
             </div>
         </div>
         <div class="card-plain" id="wk-setup" hidden>
-            <h3 class="mini-title">Eenmalig instellen</h3>
-            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen sleutel voor nodig:</p>
-            <ol class="settings-steps">
-                <li>Maak een gratis account op <a href="https://account.heigit.org" target="_blank" rel="noopener">account.heigit.org</a> en bevestig je e-mailadres.</li>
-                <li>Maak in het dashboard een sleutel aan (Standard, gratis).</li>
-                <li>Plak de sleutel hieronder.</li>
-            </ol>
-            <form id="wk-key-form" class="sync-form">
-                <label>Sleutel
-                    <input id="wk-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-                </label>
-                <div class="log-actions">
-                    <button type="submit">Opslaan</button>
-                    <button type="button" id="wk-key-forget">Wissen</button>
-                </div>
-                <p class="noscript-note">De sleutel wordt alleen in deze browser bewaard.</p>
-            </form>
+            <h3 class="mini-title">Eerst een API-key instellen</h3>
+            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen API-key voor nodig. Die stel je één keer in bij Instellingen › Wandelen.</p>
+            <div class="log-actions">
+                <button type="button" id="wk-setup-go">API-key instellen</button>
+            </div>
         </div>
         <div class="card-plain">
             <div class="theme-switch wk-unit" role="group" aria-label="Afstand in">
@@ -2079,21 +2067,7 @@
             <h3 class="mini-title">Gelopen <small id="wk-week"></small></h3>
             <ul class="wk-list" id="wk-history"></ul>
         </div>
-        <div class="card-plain">
-            <h3 class="mini-title">Instellingen wandelen</h3>
-            <label class="wake-switch">
-                <input type="checkbox" id="wk-speak-pref" checked>
-                <span>Gesproken aanwijzingen<small>Afslagen en een waarschuwing als je van de route raakt</small></span>
-            </label>
-            <label class="wk-stride">Staplengte
-                <span><input type="number" id="wk-stride" inputmode="numeric" min="40" max="120" step="1" value="75"> cm</span>
-            </label>
-            <p class="noscript-note">Om stappen om te rekenen naar afstand. Meet het zo: loop 10 gewone stappen en deel de afstand door 10. Gemiddeld is dat 70 à 80 cm, ongeveer 41% van je lengte. Gelopen stappen zijn een schatting: de GPS-afstand gedeeld door je staplengte.</p>
-            <div class="log-actions">
-                <button type="button" id="wk-key-edit">Sleutel wijzigen</button>
-            </div>
-            <p class="noscript-note wk-note">Houd het scherm aan tijdens het wandelen: met het scherm uit kan een webapp je locatie niet volgen. Kaart © OpenStreetMap-bijdragers, routes via openrouteservice.</p>
-        </div>
+        <p class="noscript-note wk-note">Houd het scherm aan tijdens het wandelen: met het scherm uit kan een webapp je locatie niet volgen. Kaart © OpenStreetMap-bijdragers, routes via openrouteservice.</p>
     </section>
 
     <!-- INSTELLINGEN -->
@@ -2169,6 +2143,34 @@
                 </ol>
                 <p class="settings-text">De eerste keer vraagt iOS of de opdracht in Gezondheid mag schrijven: kies <strong>Sta toe</strong>. Calorieën zijn een schatting uit je tempo en je laatste weging.</p>
             </details>
+        </div>
+        <div class="card-plain">
+            <h3 class="mini-title">Wandelen</h3>
+            <p class="settings-text">De routes komen van openrouteservice (gratis, op basis van OpenStreetMap). Daar heb je een eigen API-key voor nodig:</p>
+            <ol class="settings-steps">
+                <li>Maak een gratis account op <a href="https://account.heigit.org" target="_blank" rel="noopener">account.heigit.org</a> en bevestig je e-mailadres.</li>
+                <li>Maak in het dashboard een API-key aan (Standard, gratis).</li>
+                <li>Plak de API-key hieronder en tik op Opslaan.</li>
+            </ol>
+            <form id="wk-key-form" class="sync-form">
+                <label>API-key
+                    <input id="wk-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+                </label>
+                <div class="log-actions">
+                    <button type="submit">Opslaan</button>
+                    <button type="button" id="wk-key-forget">Wissen</button>
+                </div>
+                <p class="sync-status" id="wk-key-status" aria-live="polite"></p>
+                <p class="noscript-note">De API-key wordt alleen in deze browser bewaard.</p>
+            </form>
+            <label class="wake-switch">
+                <input type="checkbox" id="wk-speak-pref" checked>
+                <span>Gesproken aanwijzingen<small>Afslagen en een waarschuwing als je van de route raakt</small></span>
+            </label>
+            <label class="wk-stride">Staplengte
+                <span><input type="number" id="wk-stride" inputmode="numeric" min="40" max="120" step="1" value="75"> cm</span>
+            </label>
+            <p class="noscript-note">Om stappen om te rekenen naar afstand. Meet het zo: loop 10 gewone stappen en deel de afstand door 10. Gemiddeld is dat 70 à 80 cm, ongeveer 41% van je lengte. Gelopen stappen zijn een schatting: de GPS-afstand gedeeld door je staplengte.</p>
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Logboek</h3>
