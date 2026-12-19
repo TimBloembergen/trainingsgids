@@ -30,7 +30,7 @@
 
 // Raise this with every change to this file: the guide is built with this
 // number and asks an older script to update itself from GitHub.
-var SCRIPT_VERSION = 2;
+var SCRIPT_VERSION = 3;
 var SOURCE = 'https://raw.githubusercontent.com/TimBloembergen/trainingsgids/main/tools/apps-script/';
 var SCRIPT_API = 'https://script.googleapis.com/v1/projects/';
 
@@ -755,6 +755,8 @@ function syncInfo_(sheet, plan, out) {
  * code if there is none yet and moves the web app to this version.
  */
 function installeer() {
+  // Google's consent screen lets you untick permissions: ask again for any that are missing
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
   var token = setup();
   var res = update_(true);
   Logger.log(res.deployments
@@ -776,7 +778,8 @@ function scriptApi_(method, path, payload) {
     if (/Apps Script API|not enabled|has not been used|disabled/i.test(msg)) {
       msg = 'zet eerst de Apps Script API aan op script.google.com/home/usersettings';
     } else if (res.getResponseCode() === 403) {
-      msg = 'geen toestemming: voer installeer() eenmalig uit in de editor (' + msg + ')';
+      msg = 'het script mist rechten. Controleer of appsscript.json de rechten script.projects en script.deployments heeft, ' +
+        'voer installeer() uit in de editor en vink in het toestemmingsscherm alles aan (' + msg + ')';
     }
     throw new Error('Bijwerken niet gelukt: ' + msg);
   }
