@@ -49,8 +49,24 @@ def script_version():
     return version
 
 
+def check_sections(template):
+    """Stops the build when a page's <div>s do not close inside its <section>: an extra </div> ends the
+    section early in the browser, and the cards after it then show on every tab."""
+    bad = []
+    for m in re.finditer(r'<section id="([^"]+)".*?</section>', template, re.S):
+        depth = low = 0
+        for tag in re.finditer(r"<(/?)div\b", m.group(0)):
+            depth += -1 if tag.group(1) else 1
+            low = min(low, depth)
+        if depth or low:
+            bad.append(f"{m.group(1)} ({depth:+d})")
+    if bad:
+        sys.exit("unbalanced <div> in section " + ", ".join(bad))
+
+
 def main():
     template = (ROOT / "src" / "template.html").read_text()
+    check_sections(template)
     css_all = []
 
     def fill(m):
