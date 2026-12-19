@@ -1025,6 +1025,15 @@
         .wk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; text-align: center; }
         .wk-stats span { display: block; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); }
         .wk-stats b { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .wk-hbtn {
+            display: block; width: 100%; margin-top: 12px; padding: 11px; font-size: 1rem; border-radius: 10px;
+            background: var(--card-bg); color: var(--primary-dark); border: 1px solid var(--primary);
+        }
+        .wk-hbtn[hidden] { display: none; }
+        .wk-hnote { font-size: 0.8rem; color: var(--text-muted); margin-top: 6px; text-align: center; }
+        .wk-hnote:empty { display: none; }
+        .wk-how { margin: 4px 0 10px; }
+        .wk-how summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--primary-dark); padding: 4px 0; }
         .wk-fctl { display: flex; gap: 8px; margin-top: 12px; }
         .wk-fctl button { flex: 1; padding: 11px; font-size: 1rem; border-radius: 10px; }
         .wk-fctl #wk-speak { flex: 0 0 64px; }
@@ -2143,11 +2152,24 @@
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Apple Gezondheid &amp; Fitness</h3>
-            <p class="settings-text">Via je shortcut <strong>Training loggen</strong> komt je training als krachttraining in Gezondheid en de Fitness-app.</p>
+            <p class="settings-text">Via je shortcut <strong>Training loggen</strong> komt je training als krachttraining in Gezondheid en de Fitness-app, en via <strong>Wandeling loggen</strong> je wandeling als wandeling.</p>
             <label class="wake-switch">
                 <input type="checkbox" id="health-auto" checked>
-                <span>Automatisch opslaan bij Einde workout<small>Start je shortcut meteen; anders via de knop in de samenvatting</small></span>
+                <span>Automatisch opslaan na een training of wandeling<small>Start je shortcut meteen bij Einde workout en aan het eind van een wandeling; anders via de knop</small></span>
             </label>
+            <details class="wk-how">
+                <summary>Opdracht "Wandeling loggen" maken</summary>
+                <p class="settings-text">Een webapp kan niet zelf in Gezondheid schrijven; een opdracht in de Opdrachten-app wel. Maak er één keer een, net als "Training loggen":</p>
+                <ol class="settings-steps">
+                    <li>Maak een nieuwe opdracht met de naam <strong>Wandeling loggen</strong> (precies zo geschreven). Het snelst: dupliceer "Training loggen" en geef hem deze naam.</li>
+                    <li>Zet bij de opdracht-instellingen <em>Ontvang</em> op <strong>Tekst</strong>.</li>
+                    <li>Actie <strong>Haal woordenboek op uit invoer</strong> (Get Dictionary from Input), met de opdrachtinvoer.</li>
+                    <li><strong>Haal waarde op uit woordenboek</strong> (Get Dictionary Value) voor de sleutels <strong>duur</strong>, <strong>geleden</strong>, <strong>kcal</strong> en <strong>km</strong>.</li>
+                    <li><strong>Pas datum aan</strong> (Adjust Date): trek <em>geleden</em> minuten af van de huidige datum.</li>
+                    <li><strong>Log training</strong> (Log Workout): type <em>Wandelen</em>, begin op de aangepaste datum, duur <em>duur</em> minuten, energie <em>kcal</em> kcal en, als je die optie ziet, afstand <em>km</em> kilometer.</li>
+                </ol>
+                <p class="settings-text">De eerste keer vraagt iOS of de opdracht in Gezondheid mag schrijven: kies <strong>Sta toe</strong>. Calorieën zijn een schatting uit je tempo en je laatste weging.</p>
+            </details>
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Logboek</h3>
@@ -2232,6 +2254,8 @@
     <div class="wk-done" id="wk-done" hidden>
         <h2 id="wk-done-title">Wandeling klaar</h2>
         <div class="wk-stats" id="wk-done-stats"></div>
+        <button type="button" class="wk-hbtn" id="wk-done-health" hidden>❤ Opslaan in Apple Gezondheid</button>
+        <p class="wk-hnote" id="wk-done-hnote" aria-live="polite"></p>
         <div class="wk-fctl">
             <button type="button" id="wk-done-gpx">⤓ GPX</button>
             <button type="button" id="wk-done-close" class="primary">Sluiten</button>

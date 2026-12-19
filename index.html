@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="74494062">
+    <meta name="tg-build" content="4de9f3ab">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -1025,6 +1025,15 @@
         .wk-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; text-align: center; }
         .wk-stats span { display: block; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); }
         .wk-stats b { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .wk-hbtn {
+            display: block; width: 100%; margin-top: 12px; padding: 11px; font-size: 1rem; border-radius: 10px;
+            background: var(--card-bg); color: var(--primary-dark); border: 1px solid var(--primary);
+        }
+        .wk-hbtn[hidden] { display: none; }
+        .wk-hnote { font-size: 0.8rem; color: var(--text-muted); margin-top: 6px; text-align: center; }
+        .wk-hnote:empty { display: none; }
+        .wk-how { margin: 4px 0 10px; }
+        .wk-how summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; color: var(--primary-dark); padding: 4px 0; }
         .wk-fctl { display: flex; gap: 8px; margin-top: 12px; }
         .wk-fctl button { flex: 1; padding: 11px; font-size: 1rem; border-radius: 10px; }
         .wk-fctl #wk-speak { flex: 0 0 64px; }
@@ -2655,11 +2664,24 @@
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Apple Gezondheid &amp; Fitness</h3>
-            <p class="settings-text">Via je shortcut <strong>Training loggen</strong> komt je training als krachttraining in Gezondheid en de Fitness-app.</p>
+            <p class="settings-text">Via je shortcut <strong>Training loggen</strong> komt je training als krachttraining in Gezondheid en de Fitness-app, en via <strong>Wandeling loggen</strong> je wandeling als wandeling.</p>
             <label class="wake-switch">
                 <input type="checkbox" id="health-auto" checked>
-                <span>Automatisch opslaan bij Einde workout<small>Start je shortcut meteen; anders via de knop in de samenvatting</small></span>
+                <span>Automatisch opslaan na een training of wandeling<small>Start je shortcut meteen bij Einde workout en aan het eind van een wandeling; anders via de knop</small></span>
             </label>
+            <details class="wk-how">
+                <summary>Opdracht "Wandeling loggen" maken</summary>
+                <p class="settings-text">Een webapp kan niet zelf in Gezondheid schrijven; een opdracht in de Opdrachten-app wel. Maak er één keer een, net als "Training loggen":</p>
+                <ol class="settings-steps">
+                    <li>Maak een nieuwe opdracht met de naam <strong>Wandeling loggen</strong> (precies zo geschreven). Het snelst: dupliceer "Training loggen" en geef hem deze naam.</li>
+                    <li>Zet bij de opdracht-instellingen <em>Ontvang</em> op <strong>Tekst</strong>.</li>
+                    <li>Actie <strong>Haal woordenboek op uit invoer</strong> (Get Dictionary from Input), met de opdrachtinvoer.</li>
+                    <li><strong>Haal waarde op uit woordenboek</strong> (Get Dictionary Value) voor de sleutels <strong>duur</strong>, <strong>geleden</strong>, <strong>kcal</strong> en <strong>km</strong>.</li>
+                    <li><strong>Pas datum aan</strong> (Adjust Date): trek <em>geleden</em> minuten af van de huidige datum.</li>
+                    <li><strong>Log training</strong> (Log Workout): type <em>Wandelen</em>, begin op de aangepaste datum, duur <em>duur</em> minuten, energie <em>kcal</em> kcal en, als je die optie ziet, afstand <em>km</em> kilometer.</li>
+                </ol>
+                <p class="settings-text">De eerste keer vraagt iOS of de opdracht in Gezondheid mag schrijven: kies <strong>Sta toe</strong>. Calorieën zijn een schatting uit je tempo en je laatste weging.</p>
+            </details>
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Logboek</h3>
@@ -2671,7 +2693,7 @@
             </div>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie 74494062 · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 4de9f3ab · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -2744,6 +2766,8 @@
     <div class="wk-done" id="wk-done" hidden>
         <h2 id="wk-done-title">Wandeling klaar</h2>
         <div class="wk-stats" id="wk-done-stats"></div>
+        <button type="button" class="wk-hbtn" id="wk-done-health" hidden>❤ Opslaan in Apple Gezondheid</button>
+        <p class="wk-hnote" id="wk-done-hnote" aria-live="polite"></p>
         <div class="wk-fctl">
             <button type="button" id="wk-done-gpx">⤓ GPX</button>
             <button type="button" id="wk-done-close" class="primary">Sluiten</button>
@@ -5339,6 +5363,38 @@
         clearInterval(tickId);
         if (wake) { wake.release().catch(function () { /* already gone */ }); wake = null; }
     }
+    // Apple Health: a web app cannot write to it, so the Opdrachten shortcut "Wandeling loggen" does (iPhone/iPad).
+    // Same hand-off as "Training loggen" in the guide: the walk goes along as JSON text.
+    var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var SHORTCUT = "Wandeling loggen";
+    // the guide's switch "Automatisch opslaan na een training of wandeling" (Instellingen › Apple Gezondheid)
+    function healthAuto() {
+        try { return localStorage.getItem("tg:health-auto") !== "off"; } catch (e) { return true; }
+    }
+    function bodyKg() {
+        var w = (lsGet("tg:body:v1", {}) || {}).weights || {};
+        var days = Object.keys(w).filter(function (d) { return w[d] !== null && w[d] !== "" && isFinite(+w[d]) && +w[d] > 0; }).sort();
+        return days.length ? +w[days[days.length - 1]] : 80;
+    }
+    // kcal = MET x kg x hours, with the walking MET for the pace (Compendium of Physical Activities)
+    function walkKcal(m, s) {
+        var kmh = s > 0 ? m / s * 3.6 : 0;
+        var met = kmh < 3.2 ? 2.0 : kmh < 4 ? 2.8 : kmh < 5 ? 3.5 : kmh < 5.6 ? 4.3 : kmh < 6.4 ? 5.0 : 6.3;
+        return Math.round(met * bodyKg() * s / 3600);
+    }
+    function healthUrl(w, now) {
+        var input = {
+            duur: Math.max(1, Math.round(w.dur / 60)), geleden: Math.max(1, Math.round((now - w.start) / 60000)),
+            kcal: walkKcal(w.walked, w.dur), km: Math.round(w.walked / 10) / 100, naam: w.name || "Wandeling"
+        };
+        return "shortcuts://run-shortcut?name=" + encodeURIComponent(SHORTCUT) + "&input=text&text=" + encodeURIComponent(JSON.stringify(input));
+    }
+    function toHealth(w, auto) {
+        $("wk-done-health").textContent = "↻ Opnieuw naar Apple Gezondheid";
+        $("wk-done-hnote").textContent = (auto ? "Je wandeling is naar Apple Gezondheid gestuurd via je opdracht \"" + SHORTCUT + "\"." :
+            "De opdracht \"" + SHORTCUT + "\" wordt gestart.") + " Veeg daarna terug naar de gids.";
+        location.href = healthUrl(w, Date.now());
+    }
     function finish(arrived, endMs) {
         var f = F;
         if (!f) { return; }
@@ -5376,6 +5432,12 @@
             "<div><span>Tijd</span><b>" + clock(el) + "</b></div>" +
             "<div><span>Tempo</span><b>" + pace(el, f.walked) + "</b></div>";
         $("wk-done").hidden = false;
+        $("wk-done-health").hidden = !(IOS && entry);
+        $("wk-done-health").textContent = "❤ Opslaan in Apple Gezondheid";
+        $("wk-done-hnote").textContent = "";
+        $("wk-done-health").onclick = function () { toHealth(entry, false); };
+        // like Einde workout: straight to the shortcut. If iOS does not open it (no tap, e.g. on arrival), the button stays.
+        if (IOS && entry && healthAuto()) { toHealth(entry, true); }
         if (fmap && fl.walked) {
             // show the whole route with the track you walked on it
             if (f.track.length > 1) { fl.walked.setLatLngs(f.track).setStyle({ color: "#a855f7" }); } else { fl.walked.setLatLngs([]); }
