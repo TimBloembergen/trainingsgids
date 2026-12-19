@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="05eaaa38">
+    <meta name="tg-build" content="f2e79bb6">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -2591,21 +2591,7 @@
             <h3 class="mini-title">Gelopen <small id="wk-week"></small></h3>
             <ul class="wk-list" id="wk-history"></ul>
         </div>
-        <div class="card-plain">
-            <h3 class="mini-title">Instellingen wandelen</h3>
-            <label class="wake-switch">
-                <input type="checkbox" id="wk-speak-pref" checked>
-                <span>Gesproken aanwijzingen<small>Afslagen en een waarschuwing als je van de route raakt</small></span>
-            </label>
-            <label class="wk-stride">Staplengte
-                <span><input type="number" id="wk-stride" inputmode="numeric" min="40" max="120" step="1" value="75"> cm</span>
-            </label>
-            <p class="noscript-note">Om stappen om te rekenen naar afstand. Meet het zo: loop 10 gewone stappen en deel de afstand door 10. Gemiddeld is dat 70 à 80 cm, ongeveer 41% van je lengte. Gelopen stappen zijn een schatting: de GPS-afstand gedeeld door je staplengte.</p>
-            <div class="log-actions">
-                <button type="button" id="wk-key-edit">Sleutel wijzigen</button>
-            </div>
-            <p class="noscript-note wk-note">Houd het scherm aan tijdens het wandelen: met het scherm uit kan een webapp je locatie niet volgen. Kaart © OpenStreetMap-bijdragers, routes via openrouteservice.</p>
-        </div>
+        <p class="noscript-note wk-note">Houd het scherm aan tijdens het wandelen: met het scherm uit kan een webapp je locatie niet volgen. Kaart © OpenStreetMap-bijdragers, routes via openrouteservice.</p>
     </section>
 
     <!-- INSTELLINGEN -->
@@ -2683,6 +2669,20 @@
             </details>
         </div>
         <div class="card-plain">
+            <h3 class="mini-title">Wandelen</h3>
+            <label class="wake-switch">
+                <input type="checkbox" id="wk-speak-pref" checked>
+                <span>Gesproken aanwijzingen<small>Afslagen en een waarschuwing als je van de route raakt</small></span>
+            </label>
+            <label class="wk-stride">Staplengte
+                <span><input type="number" id="wk-stride" inputmode="numeric" min="40" max="120" step="1" value="75"> cm</span>
+            </label>
+            <p class="noscript-note">Om stappen om te rekenen naar afstand. Meet het zo: loop 10 gewone stappen en deel de afstand door 10. Gemiddeld is dat 70 à 80 cm, ongeveer 41% van je lengte. Gelopen stappen zijn een schatting: de GPS-afstand gedeeld door je staplengte.</p>
+            <div class="log-actions">
+                <button type="button" id="wk-key-edit">Sleutel wijzigen</button>
+            </div>
+        </div>
+        <div class="card-plain">
             <h3 class="mini-title">Logboek</h3>
             <p class="settings-text">Je sets worden op dit apparaat bewaard en via de sync in je Google Sheet gezet. De sheet houdt een volledige kopie bij in het tabblad "App-logboek". Je wandelingen komen in het tabblad "Wandelingen".</p>
             <p class="sync-status" id="restore-status" aria-live="polite"></p>
@@ -2692,7 +2692,7 @@
             </div>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie 05eaaa38 · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie f2e79bb6 · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -4586,7 +4586,7 @@
     }
     function newSeed() { return Math.floor(Math.random() * 100000); }
     function nf(n) { return Math.round(n).toLocaleString("nl-NL"); }
-    // steps are estimated from the distance and your step length (Instellingen wandelen)
+    // steps are estimated from the distance and your step length (Instellingen › Wandelen)
     function stepsOf(m, round) { return Math.round(m / prefs.stride / (round || 100)) * (round || 100); }
     function inSteps() { return prefs.unit === "steps"; }
     function amount(m) { return inSteps() ? "±" + nf(stepsOf(m)) + " stappen" : km(m); }
@@ -5651,7 +5651,14 @@
         $("wk-key").value = "";
         setStatus("Sleutel gewist.");
     });
-    $("wk-key-edit").addEventListener("click", function () { showSetup($("wk-setup").hidden); });
+    // the button is on the Instellingen page: go to Wandelen and open the key form there
+    $("wk-key-edit").addEventListener("click", function () {
+        tab.checked = true;
+        activate();
+        showSetup(true);
+        $("wk-setup").scrollIntoView({ block: "start" });
+        $("wk-key").focus();
+    });
 
     document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible") { keepAwake(); renderFollow(); } else { persist(true); }

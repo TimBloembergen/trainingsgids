@@ -55,7 +55,7 @@
     }
     function newSeed() { return Math.floor(Math.random() * 100000); }
     function nf(n) { return Math.round(n).toLocaleString("nl-NL"); }
-    // steps are estimated from the distance and your step length (Instellingen wandelen)
+    // steps are estimated from the distance and your step length (Instellingen › Wandelen)
     function stepsOf(m, round) { return Math.round(m / prefs.stride / (round || 100)) * (round || 100); }
     function inSteps() { return prefs.unit === "steps"; }
     function amount(m) { return inSteps() ? "±" + nf(stepsOf(m)) + " stappen" : km(m); }
@@ -1120,7 +1120,14 @@
         $("wk-key").value = "";
         setStatus("Sleutel gewist.");
     });
-    $("wk-key-edit").addEventListener("click", function () { showSetup($("wk-setup").hidden); });
+    // the button is on the Instellingen page: go to Wandelen and open the key form there
+    $("wk-key-edit").addEventListener("click", function () {
+        tab.checked = true;
+        activate();
+        showSetup(true);
+        $("wk-setup").scrollIntoView({ block: "start" });
+        $("wk-key").focus();
+    });
 
     document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible") { keepAwake(); renderFollow(); } else { persist(true); }
