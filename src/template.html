@@ -927,9 +927,19 @@
 
         /* Wandelen */
         .wk-dist { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+        .wk-dist > span { text-align: right; line-height: 1.3; }
         .wk-dist output { font-weight: 700; font-variant-numeric: tabular-nums; }
+        .wk-dist small { display: block; font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .wk-unit { grid-template-columns: repeat(2, 1fr); margin-bottom: 8px; }
+        .wk-quick button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary-dark); }
+        .wk-stride { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 4px; font-size: 0.9rem; }
+        .wk-stride input {
+            width: 72px; font: inherit; font-size: 16px; padding: 4px 8px; border: 1px solid var(--border);
+            border-radius: 6px; background: var(--card-bg); color: var(--text); text-align: right;
+        }
         .wk-range { width: 100%; accent-color: var(--primary); margin: 4px 0 8px; }
-        .wk-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .wk-quick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+        #wk-quick button { padding: 5px 2px; }
         .wk-quick button, .wk-search button, .wk-search-results button, .wk-list button, .wk-fctl button, .wk-fbtns button {
             font: inherit; font-size: 0.82rem; font-weight: 600; border-radius: 999px; padding: 5px 12px;
             border: 1px solid var(--border); background: var(--card-bg); color: var(--text); cursor: pointer;
@@ -2003,18 +2013,16 @@
             </form>
         </div>
         <div class="card-plain">
+            <div class="theme-switch wk-unit" role="group" aria-label="Afstand in">
+                <button type="button" data-wk-unit="km">Kilometers</button>
+                <button type="button" data-wk-unit="steps">Stappen</button>
+            </div>
             <div class="wk-dist">
                 <label for="wk-km" class="mini-title">Afstand</label>
-                <output id="wk-km-out" for="wk-km">5 km</output>
+                <span><output id="wk-km-out" for="wk-km">5 km</output><small id="wk-km-sub"></small></span>
             </div>
             <input type="range" id="wk-km" class="wk-range" min="1" max="30" step="0.5" value="5">
-            <div class="wk-quick" role="group" aria-label="Snel kiezen">
-                <button type="button" data-wk-km="3">3 km</button>
-                <button type="button" data-wk-km="5">5 km</button>
-                <button type="button" data-wk-km="8">8 km</button>
-                <button type="button" data-wk-km="10">10 km</button>
-                <button type="button" data-wk-km="15">15 km</button>
-            </div>
+            <div class="wk-quick" id="wk-quick" role="group" aria-label="Snel kiezen"></div>
             <h3 class="mini-title">Startpunt</h3>
             <div class="theme-switch wk-start" role="group" aria-label="Startpunt">
                 <button type="button" data-wk-start="gps">📍 Hier</button>
@@ -2061,6 +2069,10 @@
                 <input type="checkbox" id="wk-speak-pref" checked>
                 <span>Gesproken aanwijzingen<small>Afslagen en een waarschuwing als je van de route raakt</small></span>
             </label>
+            <label class="wk-stride">Staplengte
+                <span><input type="number" id="wk-stride" inputmode="numeric" min="40" max="120" step="1" value="75"> cm</span>
+            </label>
+            <p class="noscript-note">Om stappen om te rekenen naar afstand. Meet het zo: loop 10 gewone stappen en deel de afstand door 10. Gemiddeld is dat 70 à 80 cm, ongeveer 41% van je lengte. Gelopen stappen zijn een schatting: de GPS-afstand gedeeld door je staplengte.</p>
             <div class="log-actions">
                 <button type="button" id="wk-key-edit">Sleutel wijzigen</button>
             </div>
@@ -2186,8 +2198,8 @@
     <div class="wk-panel" id="wk-panel">
         <div class="wk-bar"><div id="wk-bar"></div></div>
         <div class="wk-stats">
-            <div><span>Gelopen</span><b id="wk-f-walked">0,00 km</b></div>
-            <div><span>Nog</span><b id="wk-f-left">–</b></div>
+            <div><span id="wk-f-walked-l">Gelopen</span><b id="wk-f-walked">0,00 km</b></div>
+            <div><span id="wk-f-left-l">Nog</span><b id="wk-f-left">–</b></div>
             <div><span>Tijd</span><b id="wk-f-time">0:00</b></div>
             <div><span>Tempo</span><b id="wk-f-pace">–</b></div>
         </div>

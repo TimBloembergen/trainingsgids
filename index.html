@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="9eccf7a3">
+    <meta name="tg-build" content="49dca7dc">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -927,9 +927,19 @@
 
         /* Wandelen */
         .wk-dist { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+        .wk-dist > span { text-align: right; line-height: 1.3; }
         .wk-dist output { font-weight: 700; font-variant-numeric: tabular-nums; }
+        .wk-dist small { display: block; font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .wk-unit { grid-template-columns: repeat(2, 1fr); margin-bottom: 8px; }
+        .wk-quick button[aria-pressed="true"] { border-color: var(--primary); color: var(--primary-dark); }
+        .wk-stride { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 4px; font-size: 0.9rem; }
+        .wk-stride input {
+            width: 72px; font: inherit; font-size: 16px; padding: 4px 8px; border: 1px solid var(--border);
+            border-radius: 6px; background: var(--card-bg); color: var(--text); text-align: right;
+        }
         .wk-range { width: 100%; accent-color: var(--primary); margin: 4px 0 8px; }
-        .wk-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .wk-quick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+        #wk-quick button { padding: 5px 2px; }
         .wk-quick button, .wk-search button, .wk-search-results button, .wk-list button, .wk-fctl button, .wk-fbtns button {
             font: inherit; font-size: 0.82rem; font-weight: 600; border-radius: 999px; padding: 5px 12px;
             border: 1px solid var(--border); background: var(--card-bg); color: var(--text); cursor: pointer;
@@ -2515,18 +2525,16 @@
             </form>
         </div>
         <div class="card-plain">
+            <div class="theme-switch wk-unit" role="group" aria-label="Afstand in">
+                <button type="button" data-wk-unit="km">Kilometers</button>
+                <button type="button" data-wk-unit="steps">Stappen</button>
+            </div>
             <div class="wk-dist">
                 <label for="wk-km" class="mini-title">Afstand</label>
-                <output id="wk-km-out" for="wk-km">5 km</output>
+                <span><output id="wk-km-out" for="wk-km">5 km</output><small id="wk-km-sub"></small></span>
             </div>
             <input type="range" id="wk-km" class="wk-range" min="1" max="30" step="0.5" value="5">
-            <div class="wk-quick" role="group" aria-label="Snel kiezen">
-                <button type="button" data-wk-km="3">3 km</button>
-                <button type="button" data-wk-km="5">5 km</button>
-                <button type="button" data-wk-km="8">8 km</button>
-                <button type="button" data-wk-km="10">10 km</button>
-                <button type="button" data-wk-km="15">15 km</button>
-            </div>
+            <div class="wk-quick" id="wk-quick" role="group" aria-label="Snel kiezen"></div>
             <h3 class="mini-title">Startpunt</h3>
             <div class="theme-switch wk-start" role="group" aria-label="Startpunt">
                 <button type="button" data-wk-start="gps">📍 Hier</button>
@@ -2573,6 +2581,10 @@
                 <input type="checkbox" id="wk-speak-pref" checked>
                 <span>Gesproken aanwijzingen<small>Afslagen en een waarschuwing als je van de route raakt</small></span>
             </label>
+            <label class="wk-stride">Staplengte
+                <span><input type="number" id="wk-stride" inputmode="numeric" min="40" max="120" step="1" value="75"> cm</span>
+            </label>
+            <p class="noscript-note">Om stappen om te rekenen naar afstand. Meet het zo: loop 10 gewone stappen en deel de afstand door 10. Gemiddeld is dat 70 à 80 cm, ongeveer 41% van je lengte. Gelopen stappen zijn een schatting: de GPS-afstand gedeeld door je staplengte.</p>
             <div class="log-actions">
                 <button type="button" id="wk-key-edit">Sleutel wijzigen</button>
             </div>
@@ -2638,7 +2650,7 @@
             </div>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie 9eccf7a3 · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 49dca7dc · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -2698,8 +2710,8 @@
     <div class="wk-panel" id="wk-panel">
         <div class="wk-bar"><div id="wk-bar"></div></div>
         <div class="wk-stats">
-            <div><span>Gelopen</span><b id="wk-f-walked">0,00 km</b></div>
-            <div><span>Nog</span><b id="wk-f-left">–</b></div>
+            <div><span id="wk-f-walked-l">Gelopen</span><b id="wk-f-walked">0,00 km</b></div>
+            <div><span id="wk-f-left-l">Nog</span><b id="wk-f-left">–</b></div>
             <div><span>Tijd</span><b id="wk-f-time">0:00</b></div>
             <div><span>Tempo</span><b id="wk-f-pace">–</b></div>
         </div>
@@ -4453,6 +4465,12 @@
         });
     }
     function newSeed() { return Math.floor(Math.random() * 100000); }
+    function nf(n) { return Math.round(n).toLocaleString("nl-NL"); }
+    // steps are estimated from the distance and your step length (Instellingen wandelen)
+    function stepsOf(m, round) { return Math.round(m / prefs.stride / (round || 100)) * (round || 100); }
+    function inSteps() { return prefs.unit === "steps"; }
+    function amount(m) { return inSteps() ? "±" + nf(stepsOf(m)) + " stappen" : km(m); }
+    function targetM() { return inSteps() ? prefs.steps * prefs.stride : prefs.km * 1000; }
 
     // ---------- geometry ----------
     var RAD = Math.PI / 180, EARTH = 6371008.8;
@@ -4659,6 +4677,9 @@
     // ---------- state ----------
     var prefs = lsGet(PREF_KEY, {});
     if (!(prefs.km >= 1)) { prefs.km = 5; }
+    if (prefs.unit !== "steps") { prefs.unit = "km"; }
+    if (!(prefs.steps >= 500)) { prefs.steps = 10000; }
+    if (!(prefs.stride >= 0.4 && prefs.stride <= 1.2)) { prefs.stride = 0.75; }
     if (!KINDS[prefs.kind]) { prefs.kind = "green"; }
     if (["gps", "map", "search"].indexOf(prefs.start) < 0) { prefs.start = "gps"; }
     if (prefs.speak === undefined) { prefs.speak = true; }
@@ -4805,7 +4826,7 @@
             b.className = "wk-route";
             b.setAttribute("aria-pressed", i === selected ? "true" : "false");
             b.innerHTML = '<span class="wk-swatch" style="background:' + r.color + '"></span>' +
-                "<span><b>" + esc(r.name || "Route " + (i + 1)) + "</b> " + km(r.distance) + " · ±" + dur(r.distance / SPEED) +
+                "<span><b>" + esc(r.name || "Route " + (i + 1)) + "</b> " + (inSteps() ? amount(r.distance) + " · " : "") + km(r.distance) + " · ±" + dur(r.distance / SPEED) +
                 "<small>" + esc(routeFacts(r)) + "</small></span>";
             b.addEventListener("click", function () { select(i); fitRoutes(); });
             box.appendChild(b);
@@ -4823,7 +4844,7 @@
             prefs.start === "map" ? "Tik eerst op de kaart waar je wilt starten." : "Zoek eerst een adres als startpunt.")));
         need.then(function (start) {
             clearRoutes();
-            var my = gen, L = prefs.km * 1000;
+            var my = gen, L = targetM();
             busy = true;
             $("wk-go").disabled = true;
             $("wk-again").disabled = true;
@@ -4896,7 +4917,7 @@
     function saveFav() {
         var r = routes[selected];
         if (!r) { return; }
-        var name = prompt("Naam voor deze route:", (r.name || "Rondje") + " " + km(r.distance));
+        var name = prompt("Naam voor deze route:", (r.name || "Rondje") + " " + km(r.distance) + (inSteps() ? " (" + amount(r.distance) + ")" : ""));
         if (name === null) { return; }
         var f = favs(), item = storeRoute(r);
         item.id = Date.now();
@@ -4947,7 +4968,7 @@
         f.forEach(function (item) {
             var li = document.createElement("li");
             li.innerHTML = '<button type="button" class="wk-item-main"><b>' + esc(item.name) + "</b><small>" +
-                km(item.distance) + " · " + esc(KINDS[item.kind] || "") + "</small></button>" +
+                km(item.distance) + (inSteps() ? " · " + amount(item.distance) : "") + " · " + esc(KINDS[item.kind] || "") + "</small></button>" +
                 '<button type="button" class="wk-del" aria-label="Verwijder ' + esc(item.name) + '">✕</button>';
             li.querySelector(".wk-item-main").addEventListener("click", function () { showFav(item); });
             li.querySelector(".wk-del").addEventListener("click", function () {
@@ -4963,7 +4984,7 @@
             var d = new Date(w.start);
             li.innerHTML = '<button type="button" class="wk-item-main"><b>' +
                 d.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" }) + " · " + km(w.walked) + "</b><small>" +
-                clock(w.dur) + " · " + pace(w.dur, w.walked) + (w.name ? " · " + esc(w.name) : "") + "</small></button>" +
+                (inSteps() ? amount(w.walked) + " · " : "") + clock(w.dur) + " · " + pace(w.dur, w.walked) + (w.name ? " · " + esc(w.name) : "") + "</small></button>" +
                 '<button type="button" class="wk-gpx" aria-label="GPX van deze wandeling">GPX</button>';
             li.querySelector(".wk-item-main").addEventListener("click", function () { showWalk(w); });
             li.querySelector(".wk-gpx").addEventListener("click", function () {
@@ -4976,7 +4997,7 @@
         var now = new Date(), monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7).getTime();
         var wk = h.filter(function (w) { return w.start >= monday; });
         var m = wk.reduce(function (s, w) { return s + (w.walked || 0); }, 0);
-        $("wk-week").textContent = wk.length ? "deze week " + km(m) + " in " + wk.length + (wk.length === 1 ? " wandeling" : " wandelingen") : "";
+        $("wk-week").textContent = wk.length ? "deze week " + km(m) + (inSteps() ? " (" + amount(m) + ")" : "") + " in " + wk.length + (wk.length === 1 ? " wandeling" : " wandelingen") : "";
     }
 
     // ---------- GPX ----------
@@ -5099,7 +5120,8 @@
         unlockAudio();
         if (!saved) {
             var first = route.steps[0];
-            speak("Route gestart, " + km(route.distance).replace(" km", " kilometer") + ". " + (first ? first.txt : ""));
+            speak("Route gestart, " + (inSteps() ? "ongeveer " + stepsOf(route.distance) + " stappen" : km(route.distance).replace(" km", " kilometer")) +
+                ". " + (first ? first.txt : ""));
         }
         watchId = navigator.geolocation.watchPosition(onFix, function (e) {
             $("wk-next-txt").textContent = geoError(e);
@@ -5191,8 +5213,11 @@
     function renderFollow() {
         if (!F) { return; }
         var r = F.route, el = (Date.now() - F.startedAt) / 1000;
-        $("wk-f-walked").textContent = km(F.walked, 2);
-        $("wk-f-left").textContent = km(Math.max(0, r.total - F.progress));
+        var left = Math.max(0, r.total - F.progress);
+        $("wk-f-walked-l").textContent = inSteps() ? "Stappen" : "Gelopen";
+        $("wk-f-left-l").textContent = inSteps() ? "Nog stappen" : "Nog";
+        $("wk-f-walked").textContent = inSteps() ? nf(stepsOf(F.walked, 10)) : km(F.walked, 2);
+        $("wk-f-left").textContent = inSteps() ? nf(stepsOf(left, 10)) : km(left);
         $("wk-f-time").textContent = clock(el);
         $("wk-f-pace").textContent = pace(el, F.walked);
         $("wk-bar").style.width = (100 * Math.min(1, F.progress / r.total)).toFixed(1) + "%";
@@ -5248,6 +5273,7 @@
         $("wk-done-title").textContent = arrived ? "Wandeling klaar 🎉" : "Wandeling gestopt";
         $("wk-done-stats").innerHTML =
             "<div><span>Gelopen</span><b>" + km(f.walked, 2) + "</b></div>" +
+            "<div><span>Stappen</span><b>±" + nf(stepsOf(f.walked, 10)) + "</b></div>" +
             "<div><span>Tijd</span><b>" + clock(el) + "</b></div>" +
             "<div><span>Tempo</span><b>" + pace(el, f.walked) + "</b></div>";
         $("wk-done").hidden = false;
@@ -5301,18 +5327,57 @@
             b.setAttribute("aria-pressed", b.getAttribute(attr) === value ? "true" : "false");
         });
     }
+    var UNITS = {
+        km: { min: 1, max: 30, step: 0.5, quick: [3, 5, 8, 10, 15] },
+        steps: { min: 1000, max: 40000, step: 500, quick: [5000, 8000, 10000, 12000, 15000] }
+    };
+    function unitValue() { return inSteps() ? prefs.steps : prefs.km; }
+    function setValue(v) {
+        if (inSteps()) { prefs.steps = v; } else { prefs.km = v; }
+        savePrefs();
+        showKm();
+    }
     function showKm() {
-        $("wk-km").value = prefs.km;
-        $("wk-km-out").textContent = String(prefs.km).replace(".", ",") + " km · ±" + dur(prefs.km * 1000 / SPEED);
+        var u = UNITS[prefs.unit], s = $("wk-km"), m = targetM();
+        s.min = u.min; s.max = u.max; s.step = u.step; s.value = unitValue();
+        pressed(".wk-unit", "data-wk-unit", prefs.unit);
+        $("wk-km-out").textContent = inSteps() ? nf(prefs.steps) + " stappen" : String(prefs.km).replace(".", ",") + " km";
+        $("wk-km-sub").textContent = (inSteps() ? km(m) : "±" + nf(stepsOf(m)) + " stappen") + " · ±" + dur(m / SPEED);
+        var q = $("wk-quick");
+        q.innerHTML = "";
+        u.quick.forEach(function (v) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.textContent = inSteps() ? nf(v) : v + " km";
+            b.setAttribute("aria-pressed", v === unitValue() ? "true" : "false");
+            b.addEventListener("click", function () { setValue(v); });
+            q.appendChild(b);
+        });
     }
     showKm();
-    $("wk-km").addEventListener("input", function () {
-        prefs.km = +$("wk-km").value;
-        showKm();
-        savePrefs();
+    $("wk-km").addEventListener("input", function () { setValue(+$("wk-km").value); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-wk-unit]"), function (b) {
+        b.addEventListener("click", function () {
+            var m = targetM();
+            prefs.unit = b.getAttribute("data-wk-unit");
+            // keep about the same distance when switching
+            if (inSteps()) { prefs.steps = Math.max(1000, Math.min(40000, Math.round(m / prefs.stride / 500) * 500)); }
+            else { prefs.km = Math.max(1, Math.min(30, Math.round(m / 500) / 2)); }
+            savePrefs();
+            showKm();
+            renderRoutes();
+            renderLists();
+        });
     });
-    Array.prototype.forEach.call(document.querySelectorAll("[data-wk-km]"), function (b) {
-        b.addEventListener("click", function () { prefs.km = +b.getAttribute("data-wk-km"); showKm(); savePrefs(); });
+    $("wk-stride").value = Math.round(prefs.stride * 100);
+    $("wk-stride").addEventListener("change", function () {
+        var v = +$("wk-stride").value;
+        if (!(v >= 40 && v <= 120)) { $("wk-stride").value = Math.round(prefs.stride * 100); return; }
+        prefs.stride = v / 100;
+        savePrefs();
+        showKm();
+        renderRoutes();
+        renderLists();
     });
     pressed(".wk-kind", "data-wk-kind", prefs.kind);
     Array.prototype.forEach.call(document.querySelectorAll("[data-wk-kind]"), function (b) {
