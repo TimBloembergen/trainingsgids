@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="50a82a0d">
+    <meta name="tg-build" content="f914ff25">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -2590,7 +2590,7 @@
     <section id="instellingen" class="day-section">
         <div class="day-header">
             <h2>Instellingen</h2>
-            <span>Koppeling met je Google Sheet, weergave en je logboek op dit apparaat.</span>
+            <span>Je Google Sheet, weergave, Apple Gezondheid en wandelen.</span>
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Google Sheet</h3>
@@ -2619,6 +2619,12 @@
                 </div>
                 <p class="noscript-note">De link en code worden alleen in deze browser bewaard.</p>
             </form>
+            <p class="noscript-note">Je sets, wandelingen en instellingen staan op dit apparaat; de sheet bewaart een kopie (tabbladen "App-logboek" en "Wandelingen"). Met Herstel uit sheet zet je terug wat hier ontbreekt.</p>
+            <p class="sync-status" id="restore-status" aria-live="polite"></p>
+            <div class="log-actions">
+                <button type="button" id="log-restore">⤓ Herstel uit sheet</button>
+                <button type="button" id="log-clear" class="danger">Wis logboek</button>
+            </div>
         </div>
         <div class="card-plain script-setup" id="script-setup" hidden>
             <h3 class="mini-title">Script in je sheet bijwerken</h3>
@@ -2700,16 +2706,7 @@
             <p class="noscript-note">Om stappen om te rekenen naar afstand. Meet het zo: loop 10 gewone stappen en deel de afstand door 10. Gemiddeld is dat 70 à 80 cm, ongeveer 41% van je lengte. Gelopen stappen zijn een schatting: de GPS-afstand gedeeld door je staplengte.</p>
         </div>
         <div class="card-plain">
-            <h3 class="mini-title">Logboek</h3>
-            <p class="settings-text">Je sets worden op dit apparaat bewaard en via de sync in je Google Sheet gezet. De sheet houdt een volledige kopie bij in het tabblad "App-logboek". Je wandelingen komen in het tabblad "Wandelingen". Ook je instellingen gaan mee als backup: je API-key, staplengte, gesproken aanwijzingen, bewaarde routes, thema en de schakelaars voor het scherm en Apple Gezondheid.</p>
-            <p class="sync-status" id="restore-status" aria-live="polite"></p>
-            <div class="log-actions">
-                <button type="button" id="log-restore">⤓ Herstel uit sheet</button>
-                <button type="button" id="log-clear" class="danger">Wis logboek</button>
-            </div>
-        </div>
-        <div class="card-plain">
-            <p class="noscript-note">Versie 50a82a0d · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie f914ff25 · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
