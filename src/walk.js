@@ -4,10 +4,12 @@
     "use strict";
     var KEY_KEY = "tg:ors-key", PREF_KEY = "tg:walk-prefs", FAV_KEY = "tg:walk-favs",
         HIST_KEY = "tg:walks", ACTIVE_KEY = "tg:walk-active";
-    // api.openrouteservice.org is moving to api.heigit.org; try the next one when a host does not answer
     // openrouteservice moved to api.heigit.org (api.openrouteservice.org is gone since 2026-11-24):
     // routes at /openrouteservice/v2, address search (Pelias) at /pelias/v1.
     var API = "https://api.heigit.org";
+    // playgrounds come from OpenStreetMap through Overpass (free, no key); the second server when the first is busy
+    var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+    var PLAY_COLOR = "#f59e0b";
     var LEAFLET = "vendor/leaflet-1.9.4/";
     var TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
     var ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' +
@@ -70,6 +72,13 @@
         var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
             Math.cos(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
         return 2 * EARTH * Math.asin(Math.min(1, Math.sqrt(s)));
+    }
+    // compass bearing (radians, 0 = north) from a to b, and the point d metres from a in that direction
+    function bearing(a, b) {
+        return Math.atan2((b[1] - a[1]) * Math.cos(a[0] * RAD), b[0] - a[0]);
+    }
+    function dest(a, th, d) {
+        return [a[0] + d * Math.cos(th) / (RAD * EARTH), a[1] + d * Math.sin(th) / (RAD * EARTH * Math.cos(a[0] * RAD))];
     }
     // a route in local metres around its first point: xy per point and the distance along it (cum)
     function prep(coords, steps) {
@@ -184,14 +193,15 @@
                 : "De routeservice is niet bereikbaar. Probeer het over een paar minuten opnieuw.");
         });
     }
-    function roundTrip(start, length, seed, points, kind) {
+    // a walk through the given points ([lat, lon]); one point and a round_trip option for a random loop
+    function directions(points, kind, roundOpts) {
         var body = {
-            coordinates: [[start[1], start[0]]],
+            coordinates: points.map(function (p) { return [p[1], p[0]]; }),
             instructions: true,
             language: "nl",
             units: "m",
             extra_info: ["surface"],
-            options: { round_trip: { length: Math.round(length), points: points, seed: seed } }
+            options: roundOpts ? { round_trip: roundOpts } : {}
         };
         var weighted = kind !== "plain" && !noWeightings;
         if (weighted) { body.options.profile_params = { weightings: { green: 1, quiet: 1 } }; }
@@ -201,18 +211,28 @@
             body: JSON.stringify(body)
         }).catch(function (e) {
             // the green/quiet preference is not offered everywhere: then plan without it
-            if (e.status === 400 && weighted) { noWeightings = true; return roundTrip(start, length, seed, points, kind); }
+            if (e.status === 400 && weighted) { noWeightings = true; return directions(points, kind, roundOpts); }
             throw e;
         });
     }
-    function parse(j) {
+    function roundTrip(start, length, seed, points, kind) {
+        return directions([start], kind, { length: Math.round(length), points: points, seed: seed });
+    }
+    // via: for a route through extra points, what to say on arriving at each of them (null: say nothing)
+    function parse(j, via) {
         var f = j && j.features && j.features[0];
         if (!f || !f.geometry || f.geometry.coordinates.length < 2) { throw new Error("Geen route ontvangen."); }
         var coords = f.geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
-        var steps = [];
-        (f.properties.segments || []).forEach(function (seg) {
+        var steps = [], segs = f.properties.segments || [];
+        segs.forEach(function (seg, k) {
             (seg.steps || []).forEach(function (s) {
-                steps.push({ t: s.type, txt: s.instruction || "", w: s.way_points ? s.way_points[0] : 0 });
+                var st = { t: s.type, txt: s.instruction || "", w: s.way_points ? s.way_points[0] : 0 };
+                if (k > 0 && s.type === 11) { return; }  // "vertrek" again after a via point
+                if (k < segs.length - 1 && s.type === 10) {
+                    if (!via || !via[k]) { return; }
+                    st.txt = via[k];
+                }
+                steps.push(st);
             });
         });
         var r = prep(coords, steps);
@@ -261,6 +281,87 @@
         return attempt(newSeed(), L, 1);
     }
 
+    // ---------- playgrounds ----------
+    var playCache = null;
+    function playgrounds(start, radius) {
+        var key = start[0].toFixed(3) + "," + start[1].toFixed(3) + "," + radius;
+        if (playCache && playCache.key === key) { return Promise.resolve(playCache.list); }
+        var q = '[out:json][timeout:20];nwr["leisure"="playground"](around:' + radius + "," + start[0].toFixed(6) + "," + start[1].toFixed(6) + ");out center tags 400;";
+        function go(i) {
+            return fetch(OVERPASS[i], {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: "data=" + encodeURIComponent(q)
+            }).then(function (r) {
+                if (!r.ok) { throw new Error(r.status); }
+                return r.json();
+            }).catch(function () {
+                if (i + 1 < OVERPASS.length) { return go(i + 1); }
+                throw new Error("De speeltuinen konden niet worden opgehaald. Probeer het over een minuut opnieuw.");
+            });
+        }
+        return go(0).then(function (j) {
+            var list = [];
+            ((j && j.elements) || []).forEach(function (e) {
+                var t = e.tags || {}, ll = e.lat != null ? [e.lat, e.lon] : e.center ? [e.center.lat, e.center.lon] : null;
+                if (!ll || /^(private|no|customers)$/.test(t.access || "")) { return; }
+                if (list.some(function (p) { return hav(p.ll, ll) < 40; })) { return; }
+                list.push({ ll: ll, name: t.name || "" });
+            });
+            playCache = { key: key, list: list };
+            return list;
+        });
+    }
+    // up to n playgrounds that fit in a loop of L metres, spread over different directions
+    function pickPlaygrounds(start, list, L, n) {
+        var ideal = L / 4.5;
+        var fit = list.map(function (p) { return { p: p, d: hav(start, p.ll), th: bearing(start, p.ll) }; })
+            .filter(function (c) { return c.d >= 100 && c.d <= L * 0.4; })
+            .sort(function (a, b) { return Math.abs(a.d - ideal) - Math.abs(b.d - ideal); });
+        var out = [];
+        fit.forEach(function (c) {
+            if (out.length >= n) { return; }
+            var apart = out.every(function (o) { var x = Math.abs(o.th - c.th) % (2 * Math.PI); return Math.min(x, 2 * Math.PI - x) > 50 * RAD; });
+            if (apart) { out.push(c); }
+        });
+        fit.forEach(function (c) { if (out.length < n && out.indexOf(c) < 0) { out.push(c); } });
+        return out.map(function (c) { return c.p; });
+    }
+    // A loop of about L metres via playground P: start, P, a turning point Q, back to the start.
+    // Q is set so that the straight-line triangle times the detour factor of the streets is L.
+    function playVariant(start, L, kind, P, side) {
+        var tol = Math.max(250, L * 0.06), best = null, calls = 0;
+        var dp = hav(start, P.ll), th = bearing(start, P.ll);
+        var alpha = (70 + Math.random() * 30) * RAD;
+        function perim(dq) { return dp + Math.sqrt(dp * dp + dq * dq - 2 * dp * dq * Math.cos(alpha)) + dq; }
+        function qDist(target) {
+            if (perim(0) >= target) { return 0; }
+            var lo = 0, hi = L;
+            for (var i = 0; i < 40; i++) { var mid = (lo + hi) / 2; if (perim(mid) < target) { lo = mid; } else { hi = mid; } }
+            return lo;
+        }
+        function score(r) { return Math.abs(r.distance - L) / L + r.overlap; }
+        var say = P.name ? "Je bent bij speeltuin " + P.name + "." : "Je bent bij de speeltuin.";
+        function attempt(factor) {
+            calls++;
+            var dq = Math.max(80, qDist(L / factor)), q = dest(start, th + side * alpha, dq);
+            return directions([start, P.ll, q, start], kind).then(function (j) {
+                var r = parse(j, [say, null]);
+                r.kind = kind;
+                r.play = { ll: P.ll, name: P.name };
+                if (!best || score(r) < score(best)) { best = r; }
+                var f = Math.max(1, Math.min(2.5, r.distance / perim(dq)));
+                if (Math.abs(r.distance - L) > tol && calls < 3) { return attempt(f); }
+                if (r.overlap > 0.3 && calls < 4) { side = -side; return attempt(f); }
+                return best;
+            }).catch(function (e) {
+                if (best) { return best; }
+                throw e;
+            });
+        }
+        return attempt(1.3);
+    }
+
     // ---------- state ----------
     var prefs = lsGet(PREF_KEY, {});
     if (!(prefs.km >= 1)) { prefs.km = 5; }
@@ -270,6 +371,7 @@
     if (!KINDS[prefs.kind]) { prefs.kind = "green"; }
     if (["gps", "map", "search"].indexOf(prefs.start) < 0) { prefs.start = "gps"; }
     if (prefs.speak === undefined) { prefs.speak = true; }
+    prefs.play = prefs.play === true;
     function savePrefs() { lsSet(PREF_KEY, prefs); }
 
     var map = null, layers = null, startMarker = null, hereMarker = null, trackLayer = null;
@@ -386,6 +488,9 @@
             window.L.polyline(r.coords, { color: r.color, weight: 6 }).addTo(layers);
             if (!startLL) { dot(r.coords[0], "#16a34a", 9).addTo(layers); }
         }
+        routes.forEach(function (r, i) {
+            if (r.play && (selected < 0 || i === selected)) { dot(r.play.ll, PLAY_COLOR, 7).addTo(layers); }
+        });
         if (startMarker) { startMarker.bringToFront(); }
     }
     function fitRoutes() {
@@ -400,6 +505,7 @@
     }
     function routeFacts(r) {
         var bits = [];
+        if (r.play) { bits.push("🛝 langs " + (r.play.name ? "speeltuin " + r.play.name : "een speeltuin")); }
         if (r.unpaved != null) { bits.push(Math.round(r.unpaved * 100) + "% onverhard"); }
         bits.push(r.overlap > 0.05 ? Math.round(r.overlap * 100) + "% dubbel gelopen" : "geen stukken dubbel");
         return bits.join(" · ");
@@ -435,13 +541,20 @@
             busy = true;
             $("wk-go").disabled = true;
             $("wk-again").disabled = true;
-            setStatus("Routes zoeken…");
-            var found = [], errors = [], done = 0;
+            setStatus(prefs.play ? "Speeltuinen zoeken…" : "Routes zoeken…");
+            var found = [], errors = [], done = 0, picks = [], pi = 0, note = "";
             function batch(n) {
                 var pts = [3, 4, 5].sort(function () { return Math.random() - 0.5; });
                 var jobs = [];
                 for (var i = 0; i < n; i++) {
-                    jobs.push(variant(start, L, prefs.kind, pts[i % 3]).then(function (r) {
+                    var job;
+                    if (picks.length) {
+                        job = playVariant(start, L, prefs.kind, picks[pi % picks.length], Math.floor(pi / picks.length) % 2 ? -1 : 1);
+                        pi++;
+                    } else {
+                        job = variant(start, L, prefs.kind, pts[i % 3]);
+                    }
+                    jobs.push(job.then(function (r) {
                         found.push(r);
                     }, function (e) { errors.push(e); }).then(function () {
                         done++;
@@ -458,7 +571,15 @@
                 });
                 return keep;
             }
-            return batch(3).then(function () {
+            var playP = !prefs.play ? Promise.resolve() : playgrounds(start, Math.round(Math.min(L * 0.45, 8000))).then(function (list) {
+                picks = pickPlaygrounds(start, list, L, 3);
+                if (!picks.length) { note = "Geen openbare speeltuin gevonden die in een rondje van deze lengte past; dit zijn gewone routes."; }
+            }, function (e) {
+                note = e.message + " Dit zijn gewone routes.";
+            }).then(function () {
+                if (my === gen) { setStatus("Routes zoeken…"); }
+            });
+            return playP.then(function () { return batch(3); }).then(function () {
                 var keep = distinct();
                 // two routes came out (nearly) the same: look for others once more
                 if (keep.length < 3 && found.length && my === gen) { return batch(3 - keep.length).then(distinct); }
@@ -472,7 +593,9 @@
                 drawRoutes();
                 if (routes.length) {
                     fitRoutes();
-                    setStatus(routes.length === 1 ? "1 route gevonden." : routes.length + " routes gevonden. Tik op een route om hem te kiezen.", "ok");
+                    var langs = routes[0].play ? " langs een speeltuin" : "";
+                    setStatus((routes.length === 1 ? "1 route" + langs + " gevonden." : routes.length + " routes" + langs + " gevonden. Tik op een route om hem te kiezen.") +
+                        (note ? " " + note : ""), "ok");
                 } else {
                     setStatus(errors.length ? errors[0].message : "Geen route gevonden.", "err");
                 }
@@ -490,7 +613,9 @@
     function favs() { return lsGet(FAV_KEY, []); }
     function history() { return lsGet(HIST_KEY, []); }
     function storeRoute(r) {
-        return { coords: encode(r.coords), steps: r.steps, distance: Math.round(r.distance), unpaved: r.unpaved, kind: r.kind, name: r.name || "" };
+        var s = { coords: encode(r.coords), steps: r.steps, distance: Math.round(r.distance), unpaved: r.unpaved, kind: r.kind, name: r.name || "" };
+        if (r.play) { s.play = r.play; }
+        return s;
     }
     function loadRoute(s) {
         var r = prep(decode(s.coords), s.steps);
@@ -498,6 +623,7 @@
         r.unpaved = s.unpaved;
         r.kind = s.kind;
         r.name = s.name || "";
+        if (s.play) { r.play = s.play; }
         analyse(r);
         return r;
     }
@@ -699,6 +825,7 @@
             fl.route = window.L.polyline(route.coords, { color: "#2563eb", weight: 7, opacity: 0.75 }).addTo(fmap);
             fl.walked = window.L.polyline([], { color: "#a1a1aa", weight: 7, opacity: 0.9 }).addTo(fmap);
             fl.start = dot(route.coords[0], "#16a34a", 9).addTo(fmap);
+            if (route.play) { dot(route.play.ll, PLAY_COLOR, 8).addTo(fmap); }
             fl.acc = window.L.circle(route.coords[0], { radius: 0, stroke: false, fillColor: "#3b82f6", fillOpacity: 0.15 }).addTo(fmap);
             fl.me = dot(route.coords[0], "#3b82f6", 8);
             fmap.on("dragstart", function () { autoFollow = false; $("wk-center").hidden = false; });
@@ -1014,6 +1141,11 @@
             pressed(".wk-kind", "data-wk-kind", prefs.kind);
             savePrefs();
         });
+    });
+    $("wk-play").checked = prefs.play;
+    $("wk-play").addEventListener("change", function () {
+        prefs.play = $("wk-play").checked;
+        savePrefs();
     });
     function applyStartMode() {
         pressed(".wk-start", "data-wk-start", prefs.start);

@@ -956,6 +956,7 @@
             border: 1px solid var(--border); background: var(--card-bg); color: var(--text); cursor: pointer;
         }
         .wk-start, .wk-kind { max-width: none; }
+        .wk-play { margin-top: 12px; }
         .wk-search { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 8px; }
         .wk-search[hidden] { display: none; }
         .wk-search input {
@@ -2049,6 +2050,10 @@
                 <button type="button" data-wk-kind="green">Groen &amp; rustig</button>
                 <button type="button" data-wk-kind="nature">Natuurpaden</button>
             </div>
+            <label class="wake-switch wk-play">
+                <input type="checkbox" id="wk-play">
+                <span>🛝 Langs een speeltuin<small>De route gaat langs een openbare speeltuin uit OpenStreetMap</small></span>
+            </label>
             <button type="button" class="start-btn wk-go" id="wk-go">Maak routes</button>
             <p class="sync-status wk-status" id="wk-status" aria-live="polite"></p>
         </div>
