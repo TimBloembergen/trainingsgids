@@ -2,8 +2,13 @@
    tools/build.py puts this file into index.html. Leaflet is loaded from vendor/ when the tab first opens. */
 (function () {
     "use strict";
-    var KEY_KEY = "tg:ors-key", PREF_KEY = "tg:walk-prefs", FAV_KEY = "tg:walk-favs",
-        HIST_KEY = "tg:walks", ACTIVE_KEY = "tg:walk-active";
+    // The trainingsgids and the standalone app Ommetje (ommetje/) share this file; Ommetje sets window.WALK_CFG:
+    // its own storage names, no Apple Health, the settings on the same page and Leaflet one folder up.
+    var CFG = window.WALK_CFG || {};
+    var STORE = CFG.store || "tg:";
+    var KEY_KEY = STORE + "ors-key", PREF_KEY = STORE + "walk-prefs", FAV_KEY = STORE + "walk-favs",
+        HIST_KEY = STORE + "walks", ACTIVE_KEY = STORE + "walk-active";
+    var KEY_WHERE = CFG.keyWhere || "Instellingen › Wandelen";
     // openrouteservice moved to api.heigit.org (api.openrouteservice.org is gone since 2026-11-24):
     // routes at /openrouteservice/v2, address search (Pelias) at /pelias/v1.
     var API = "https://api.heigit.org";
@@ -12,7 +17,7 @@
     var OVERPASS = ["https://overpass.openstreetmap.fr/api/interpreter", "https://overpass-api.de/api/interpreter"];
     var NOMINATIM = "https://nominatim.openstreetmap.org/search";
     var PLAY_COLOR = "#f59e0b";
-    var LEAFLET = "vendor/leaflet-1.9.4/";
+    var LEAFLET = (CFG.root || "") + "vendor/leaflet-1.9.4/";
     var TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
     var ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' +
         ' · <a href="https://openrouteservice.org" target="_blank" rel="noopener">openrouteservice</a>';
@@ -175,7 +180,7 @@
     function getKey() { return String(lsGet(KEY_KEY, "") || "").trim(); }
     function orsError(status, j) {
         var err = j && j.error, msg = err && (err.message || (typeof err === "string" ? err : "")) || "", code = err && err.code;
-        if (status === 401 || status === 403) { return "De API-key wordt niet geaccepteerd. Controleer hem bij Instellingen › Wandelen."; }
+        if (status === 401 || status === 403) { return "De API-key wordt niet geaccepteerd. Controleer hem bij " + KEY_WHERE + "."; }
         if (status === 429) { return "Even te veel aanvragen voor de gratis API-key. Probeer het over een minuut opnieuw."; }
         if (code === 2010) { return "Geen pad gevonden bij het startpunt. Kies een startpunt dichter bij een weg of pad."; }
         if (code === 2009) { return "Er is hier geen rondje van deze lengte te vinden. Probeer een andere afstand of een ander startpunt."; }
@@ -564,7 +569,7 @@
 
     function generate() {
         if (busy) { return; }
-        if (!getKey()) { showSetup(true); setStatus("Stel eerst je API-key in (Instellingen › Wandelen).", "err"); return; }
+        if (!getKey()) { showSetup(true); setStatus("Stel eerst je API-key in (" + KEY_WHERE + ").", "err"); return; }
         var need = startLL ? Promise.resolve(startLL) : (prefs.start === "gps" ? locate() : Promise.reject(new Error(
             prefs.start === "map" ? "Tik eerst op de kaart waar je wilt starten." : "Zoek eerst een adres als startpunt.")));
         need.then(function (start) {
@@ -990,7 +995,8 @@
     }
     // Apple Health: a web app cannot write to it, so the Opdrachten shortcut "Wandeling loggen" does (iPhone/iPad).
     // Same hand-off as "Training loggen" in the guide: the walk goes along as JSON text.
-    var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var IOS = CFG.health !== false &&
+        (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
     var SHORTCUT = "Wandeling loggen";
     // the guide's switch "Automatisch opslaan na een training of wandeling" (Instellingen › Apple Gezondheid)
     function healthAuto() {
@@ -1199,7 +1205,7 @@
         ev.preventDefault();
         var text = $("wk-search").value.trim(), list = $("wk-search-results");
         if (!text) { return; }
-        if (!getKey()) { showSetup(true); setStartNote("Stel eerst je API-key in (Instellingen › Wandelen)."); return; }
+        if (!getKey()) { showSetup(true); setStartNote("Stel eerst je API-key in (" + KEY_WHERE + ")."); return; }
         list.innerHTML = '<li class="empty-note">Zoeken…</li>';
         geocode(text).then(function (res) {
             list.innerHTML = res.length ? "" : '<li class="empty-note">Niets gevonden.</li>';
@@ -1278,7 +1284,7 @@
         maskKey(true);
         showSetup(false);
         setStatus("");
-        keyStatus("API-key bewaard. Je kunt routes maken in het tabblad Wandelen.", "ok");
+        keyStatus(CFG.keySaved || "API-key bewaard. Je kunt routes maken in het tabblad Wandelen.", "ok");
     });
     $("wk-key-forget").addEventListener("click", function () {
         lsSet(KEY_KEY, null);
