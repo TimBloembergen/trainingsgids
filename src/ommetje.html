@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <meta name="om-build" content="{{version}}">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Ommetje">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=1">
+    <link rel="manifest" href="manifest.webmanifest">
+    <title>Ommetje</title>
+    <style>
+{{style}}
+        /* Ommetje: green instead of purple, one page without the bottom menu */
+        :root {
+            --primary: #15803d;
+            --primary-light: #dcfce7;
+            --primary-dark: #166534;
+            --accent: #16a34a;
+            --tip-bg: #f0fdf4;
+            --tip-border: #16a34a;
+            --tip-text: #14532d;
+            --nav-h: env(safe-area-inset-bottom);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                --primary: #4ade80;
+                --primary-light: #052e16;
+                --primary-dark: #86efac;
+                --accent: #4ade80;
+                --tip-bg: #0c1f14;
+                --tip-border: #4ade80;
+                --tip-text: #bbf7d0;
+            }
+        }
+        #om-instellingen { display: block; }
+        .om-version { text-align: center; }
+    </style>
+</head>
+<body>
+
+<input type="radio" class="tab-radio" id="tab10" name="tab-group" checked aria-label="Wandelen">
+
+<div class="topbar">
+    <div class="topbar-title">Ommetje</div>
+</div>
+
+<div class="container">
+{{walksection}}
+
+    <section id="om-instellingen" class="day-section">
+        <div class="day-header">
+            <h2>Instellingen</h2>
+            <span>Alles blijft op deze telefoon. Er wordt niets naar Apple Gezondheid of een sheet gestuurd.</span>
+        </div>
+{{walksettings}}
+        <p class="noscript-note om-version">Ommetje · versie {{version}}</p>
+        <noscript><p class="noscript-note">Ommetje werkt alleen met JavaScript.</p></noscript>
+    </section>
+</div>
+
+{{walkfollow}}
+
+<script>
+window.WALK_CFG = {
+    store: "om:",
+    health: false,
+    root: "../",
+    keyWhere: "Instellingen, onderaan deze pagina",
+    keySaved: "API-key bewaard. Je kunt bovenaan routes maken."
+};
+</script>
+<script>
+/*{{walkjs}}*/
+</script>
+
+</body>
+</html>

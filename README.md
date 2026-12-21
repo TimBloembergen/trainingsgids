@@ -39,6 +39,10 @@ The Wandelen tab makes random round walks of a chosen length and follows them wi
 - Saved routes, walks (with GPX export) and preferences stay in localStorage (`tg:walk-favs`, `tg:walks`, `tg:walk-prefs`). Walks also go to the Google Sheet (see below).
 - Apple Health: a web app cannot write to it, so on iPhone/iPad the end of a walk runs the Opdrachten shortcut "Wandeling loggen" (like "Training loggen" for a training) with JSON text: `duur` (minutes), `geleden` (minutes since the start), `kcal` (walking MET for the pace × last weighing, else 80 kg), `km` and `naam`. The shortcut logs a walking workout. It runs straight away when "Automatisch opslaan na een training of wandeling" is on (Instellingen, Apple Gezondheid & Fitness), which also explains how to make the shortcut; otherwise, or when iOS does not open it, the button after the walk does.
 
+## Ommetje (the walks as a separate app)
+
+`ommetje/` is the Wandelen tab on its own, for someone who only wants the walks: https://timbloembergen.github.io/trainingsgids/ommetje/ (Safari › Share › Add to Home Screen). `tools/build.py` writes `ommetje/index.html` from `src/ommetje.html` with the same styles, the Wandelen section, the walk settings card (between `<!--walk-settings-->` markers) and the follow screen (`<!--walk-follow-->`) of `src/template.html`, and the same `src/walk.js`. The page sets `window.WALK_CFG`: storage names start with `om:` instead of `tg:`, no Apple Health, Leaflet from `../vendor/`. Nothing is synced. It is green instead of purple; its icons are drawn by `python3 tools/icon_ommetje.py`, and `ommetje/manifest.webmanifest` names it.
+
 ## Logbook and Google Sheet
 
 The guide keeps a per-set logbook in the browser (localStorage). The logbook is leading: it is written into the Week columns of the training tab in Google Sheets, which is the only copy outside the browser.
