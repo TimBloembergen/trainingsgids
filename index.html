@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="c1a399de">
+    <meta name="tg-build" content="7401a464">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -2700,6 +2700,7 @@
                     <button type="button" id="wk-key-forget">Wissen</button>
                 </div>
                 <p class="sync-status" id="wk-key-status" aria-live="polite"></p>
+                <p class="noscript-note" id="wk-quota"></p>
                 <p class="noscript-note">De API-key wordt alleen in deze browser bewaard.</p>
             </form>
             <label class="wake-switch">
@@ -2713,7 +2714,7 @@
         </div>
         <!--/walk-settings-->
         <div class="card-plain">
-            <p class="noscript-note">Versie c1a399de · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 7401a464 · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -4875,6 +4876,7 @@
         };
         var weighted = kind !== "plain" && !noWeightings;
         if (weighted) { body.options.profile_params = { weightings: { green: 1, quiet: 1 } }; }
+        countCall();
         return request("/openrouteservice/v2/directions/" + (kind === "nature" ? "foot-hiking" : "foot-walking") + "/geojson", {
             method: "POST",
             headers: { "Authorization": getKey(), "Content-Type": "application/json", "Accept": "application/json, application/geo+json" },
@@ -4884,6 +4886,22 @@
             if (e.status === 400 && weighted) { noWeightings = true; return directions(points, kind, roundOpts); }
             throw e;
         });
+    }
+    // route requests from this phone today, shown under the API-key (the limit counts every phone with the key)
+    var COUNT_KEY = STORE + "ors-count";
+    function countCall() {
+        var c = lsGet(COUNT_KEY, {}), day = isoDay(Date.now());
+        if (c.day !== day) { c = { day: day, n: 0 }; }
+        c.n++;
+        lsSet(COUNT_KEY, c);
+        showCount();
+    }
+    function showCount() {
+        var el = $("wk-quota"), c = lsGet(COUNT_KEY, {});
+        if (!el) { return; }
+        var n = c.day === isoDay(Date.now()) ? c.n : 0;
+        el.textContent = "Vandaag " + n + " routeverzoek" + (n === 1 ? "" : "en") + " vanaf deze telefoon. " +
+            "Gratis mag 40 per minuut en 2000 per dag, samen voor iedereen die deze API-key gebruikt. Eén keer routes maken kost 3 tot 6.";
     }
     function roundTrip(start, length, seed, points, kind) {
         return directions([start], kind, { length: Math.round(length), points: points, seed: seed });
@@ -4928,27 +4946,42 @@
         });
     }
 
-    // One route of about L metres. openrouteservice's length is a target, not a promise:
-    // scale the asked length until it fits, and take another seed when the route walks back over itself.
+    // openrouteservice's routes come out longer than asked (the length is a target, not a promise).
+    // Learn by how much, per kind of route and for playground loops, so the first request usually fits:
+    // the free key allows 40 route requests a minute, shared by everyone who uses it.
+    function stretch(k) {
+        var v = (prefs.stretch || {})[k];
+        return v >= 0.6 && v <= 2.5 ? v : (k === "play" ? 1.3 : 1.1);
+    }
+    function learn(k, ratio) {
+        if (!(ratio > 0.5 && ratio < 3)) { return; }
+        prefs.stretch = prefs.stretch || {};
+        prefs.stretch[k] = +(stretch(k) * 0.6 + ratio * 0.4).toFixed(3);
+        savePrefs();
+    }
+    var TRIES = 2;  // requests per route at most: one more when the first is too long or short, or walks back over itself
+    // One route of about L metres (within 10%, at least 300 m).
     function variant(start, L, kind, points) {
-        var tol = Math.max(250, L * 0.06), best = null, calls = 0;
+        var tol = Math.max(300, L * 0.1), best = null, calls = 0;
         function score(r) { return Math.abs(r.distance - L) / L + r.overlap; }
-        function attempt(seed, len, tries) {
+        function attempt(seed, len) {
             calls++;
             return roundTrip(start, len, seed, points, kind).then(function (j) {
                 var r = parse(j);
                 r.kind = kind;
+                learn(kind, r.distance / len);
                 if (!best || score(r) < score(best)) { best = r; }
-                var scaled = len * Math.max(0.5, Math.min(2, L / r.distance));
-                if (Math.abs(r.distance - L) > tol && tries < 3 && calls < 5) { return attempt(seed, scaled, tries + 1); }
-                if (r.overlap > 0.3 && calls < 4) { return attempt(newSeed(), scaled, 1); }
+                if (calls < TRIES) {
+                    if (Math.abs(r.distance - L) > tol) { return attempt(seed, len * Math.max(0.5, Math.min(2, L / r.distance))); }
+                    if (r.overlap > 0.3) { return attempt(newSeed(), len); }
+                }
                 return best;
             }).catch(function (e) {
                 if (best) { return best; }
                 throw e;
             });
         }
-        return attempt(newSeed(), L, 1);
+        return attempt(newSeed(), L / stretch(kind));
     }
 
     // ---------- playgrounds ----------
@@ -5030,7 +5063,7 @@
     // A loop of about L metres via playground P: start, P, a turning point Q, back to the start.
     // Q is set so that the straight-line triangle times the detour factor of the streets is L.
     function playVariant(start, L, kind, P, side) {
-        var tol = Math.max(250, L * 0.06), best = null, calls = 0;
+        var tol = Math.max(300, L * 0.1), best = null, calls = 0;
         var dp = hav(start, P.ll), th = bearing(start, P.ll);
         var alpha = (70 + Math.random() * 30) * RAD;
         function perim(dq) { return dp + Math.sqrt(dp * dp + dq * dq - 2 * dp * dq * Math.cos(alpha)) + dq; }
@@ -5051,15 +5084,18 @@
                 r.play = { ll: P.ll, name: P.name };
                 if (!best || score(r) < score(best)) { best = r; }
                 var f = Math.max(1, Math.min(2.5, r.distance / perim(dq)));
-                if (Math.abs(r.distance - L) > tol && calls < 3) { return attempt(f); }
-                if (r.overlap > 0.3 && calls < 4) { side = -side; return attempt(f); }
+                learn("play", f);
+                if (calls < TRIES) {
+                    if (Math.abs(r.distance - L) > tol) { return attempt(f); }
+                    if (r.overlap > 0.3) { side = -side; return attempt(f); }
+                }
                 return best;
             }).catch(function (e) {
                 if (best) { return best; }
                 throw e;
             });
         }
-        return attempt(1.3);
+        return attempt(stretch("play"));
     }
 
     // ---------- state ----------
@@ -5279,12 +5315,8 @@
             }).then(function () {
                 if (my === gen) { setStatus("Routes zoeken…"); }
             });
-            return playP.then(function () { return batch(3); }).then(function () {
-                var keep = distinct();
-                // two routes came out (nearly) the same: look for others once more
-                if (keep.length < 3 && found.length && my === gen) { return batch(3 - keep.length).then(distinct); }
-                return keep;
-            }).then(function (keep) {
+            // three routes, and no extra round when two come out alike: then show fewer (saves requests)
+            return playP.then(function () { return batch(3); }).then(distinct).then(function (keep) {
                 if (my !== gen) { return; }
                 routes = keep;
                 routes.forEach(function (r, i) { r.color = COLORS[i]; });
@@ -5988,6 +6020,7 @@
     });
     renderLists();
     renderResume();
+    showCount();
     // the app was closed during a walk (iOS does that in the background): pick it up again
     var active = lsGet(ACTIVE_KEY, null);
     if (active && active.route && Date.now() - (active.savedAt || active.startedAt) < 2 * 3600 * 1000) {
