@@ -7,8 +7,10 @@
     // openrouteservice moved to api.heigit.org (api.openrouteservice.org is gone since 2026-11-24):
     // routes at /openrouteservice/v2, address search (Pelias) at /pelias/v1.
     var API = "https://api.heigit.org";
-    // playgrounds come from OpenStreetMap through Overpass (free, no key); the second server when the first is busy
-    var OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+    // playgrounds come from OpenStreetMap (free, no key): Overpass at OpenStreetMap France, then the main
+    // Overpass server in Germany, and as a last resort OpenStreetMap's own search (Nominatim, at most 40 results)
+    var OVERPASS = ["https://overpass.openstreetmap.fr/api/interpreter", "https://overpass-api.de/api/interpreter"];
+    var NOMINATIM = "https://nominatim.openstreetmap.org/search";
     var PLAY_COLOR = "#f59e0b";
     var LEAFLET = "vendor/leaflet-1.9.4/";
     var TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -286,21 +288,51 @@
     function playgrounds(start, radius) {
         var key = start[0].toFixed(3) + "," + start[1].toFixed(3) + "," + radius;
         if (playCache && playCache.key === key) { return Promise.resolve(playCache.list); }
-        var q = '[out:json][timeout:20];nwr["leisure"="playground"](around:' + radius + "," + start[0].toFixed(6) + "," + start[1].toFixed(6) + ");out center tags 400;";
-        function go(i) {
-            return fetch(OVERPASS[i], {
+        var q = '[out:json][timeout:20];nwr["leisure"="playground"](around:' + radius + "," + start[0].toFixed(6) + "," + start[1].toFixed(6) + ");out center;";
+        var why = [];
+        function one(url) {
+            var ctl = window.AbortController ? new AbortController() : null;
+            var timer = ctl && setTimeout(function () { ctl.abort(); }, 25000);
+            return fetch(url, {
                 method: "POST",
                 headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: "data=" + encodeURIComponent(q)
+                body: "data=" + encodeURIComponent(q),
+                signal: ctl ? ctl.signal : undefined
             }).then(function (r) {
-                if (!r.ok) { throw new Error(r.status); }
+                if (!r.ok) { throw new Error(String(r.status)); }
+                // a broken server answers 200 with an HTML error page
+                return r.json().catch(function () { throw new Error("geen gegevens"); });
+            }).catch(function (e) {
+                throw new Error(e.name === "AbortError" ? "te traag" : /^\d+$|^geen/.test(e.message) ? e.message : "geen verbinding");
+            }).then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
+        }
+        // every server once, and a busy one (429, 504) once more after a short wait
+        function nominatim() {
+            var dLat = radius / (RAD * EARTH), dLon = dLat / Math.cos(start[0] * RAD);
+            var box = [start[1] - dLon, start[0] + dLat, start[1] + dLon, start[0] - dLat].map(function (v) { return v.toFixed(5); }).join(",");
+            return fetch(NOMINATIM + "?q=%5Bplayground%5D&format=jsonv2&limit=40&bounded=1&viewbox=" + box).then(function (r) {
+                if (!r.ok) { throw new Error(String(r.status)); }
                 return r.json();
-            }).catch(function () {
-                if (i + 1 < OVERPASS.length) { return go(i + 1); }
-                throw new Error("De speeltuinen konden niet worden opgehaald. Probeer het over een minuut opnieuw.");
+            }).then(function (list) {
+                return { elements: (list || []).filter(function (x) { return x.type === "playground"; })
+                    .map(function (x) { return { lat: +x.lat, lon: +x.lon, tags: { name: x.name || "" } }; }) };
+            }, function (e) {
+                why.push("nominatim.openstreetmap.org: " + (/^\d+$/.test(e.message) ? e.message : "geen verbinding"));
+                throw new Error("De speeltuinen konden niet worden opgehaald (" + why.join(", ") + "). Probeer het over een minuut opnieuw.");
             });
         }
-        return go(0).then(function (j) {
+        function go(i, again) {
+            if (i >= OVERPASS.length) { return nominatim(); }
+            return one(OVERPASS[i]).catch(function (e) {
+                var host = OVERPASS[i].split("/")[2];
+                if (!again && /^(429|502|503|504)$/.test(e.message)) {
+                    return new Promise(function (ok) { setTimeout(ok, 2000); }).then(function () { return go(i, true); });
+                }
+                why.push(host + ": " + e.message);
+                return go(i + 1, false);
+            });
+        }
+        return go(0, false).then(function (j) {
             var list = [];
             ((j && j.elements) || []).forEach(function (e) {
                 var t = e.tags || {}, ll = e.lat != null ? [e.lat, e.lon] : e.center ? [e.center.lat, e.center.lon] : null;
