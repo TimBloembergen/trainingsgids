@@ -2,13 +2,9 @@
    tools/build.py puts this file into index.html. Leaflet is loaded from vendor/ when the tab first opens. */
 (function () {
     "use strict";
-    // The trainingsgids and the standalone app Ommetje (ommetje/) share this file; Ommetje sets window.WALK_CFG:
-    // its own storage names, no Apple Health, the settings on the same page and Leaflet one folder up.
-    var CFG = window.WALK_CFG || {};
-    var STORE = CFG.store || "tg:";
-    var KEY_KEY = STORE + "ors-key", PREF_KEY = STORE + "walk-prefs", FAV_KEY = STORE + "walk-favs",
-        HIST_KEY = STORE + "walks", ACTIVE_KEY = STORE + "walk-active";
-    var KEY_WHERE = CFG.keyWhere || "Instellingen › Wandelen";
+    var KEY_KEY = "tg:ors-key", PREF_KEY = "tg:walk-prefs", FAV_KEY = "tg:walk-favs",
+        HIST_KEY = "tg:walks", ACTIVE_KEY = "tg:walk-active", COUNT_KEY = "tg:ors-count";
+    var KEY_WHERE = "Instellingen › Wandelen";
     // openrouteservice moved to api.heigit.org (api.openrouteservice.org is gone since 2026-11-24):
     // routes at /openrouteservice/v2, address search (Pelias) at /pelias/v1.
     var API = "https://api.heigit.org";
@@ -17,7 +13,7 @@
     var OVERPASS = ["https://overpass.openstreetmap.fr/api/interpreter", "https://overpass-api.de/api/interpreter"];
     var NOMINATIM = "https://nominatim.openstreetmap.org/search";
     var PLAY_COLOR = "#f59e0b";
-    var LEAFLET = (CFG.root || "") + "vendor/leaflet-1.9.4/";
+    var LEAFLET = "vendor/leaflet-1.9.4/";
     var TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
     var ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' +
         ' · <a href="https://openrouteservice.org" target="_blank" rel="noopener">openrouteservice</a>';
@@ -224,7 +220,6 @@
         });
     }
     // route requests from this phone today, shown under the API-key (the limit counts every phone with the key)
-    var COUNT_KEY = STORE + "ors-count";
     function countCall() {
         var c = lsGet(COUNT_KEY, {}), day = isoDay(Date.now());
         if (c.day !== day) { c = { day: day, n: 0 }; }
@@ -1026,8 +1021,7 @@
     }
     // Apple Health: a web app cannot write to it, so the Opdrachten shortcut "Wandeling loggen" does (iPhone/iPad).
     // Same hand-off as "Training loggen" in the guide: the walk goes along as JSON text.
-    var IOS = CFG.health !== false &&
-        (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+    var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     var SHORTCUT = "Wandeling loggen";
     // the guide's switch "Automatisch opslaan na een training of wandeling" (Instellingen › Apple Gezondheid)
     function healthAuto() {
@@ -1315,7 +1309,7 @@
         maskKey(true);
         showSetup(false);
         setStatus("");
-        keyStatus(CFG.keySaved || "API-key bewaard. Je kunt routes maken in het tabblad Wandelen.", "ok");
+        keyStatus("API-key bewaard. Je kunt routes maken in het tabblad Wandelen.", "ok");
     });
     $("wk-key-forget").addEventListener("click", function () {
         lsSet(KEY_KEY, null);

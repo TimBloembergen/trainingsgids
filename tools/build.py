@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build index.html from src/template.html and the exercise animations, and ommetje/index.html (the walks alone).
+"""Build index.html from src/template.html and the exercise animations.
 
     python3 tools/build.py          # writes index.html
     python3 tools/build.py --debug  # also writes debug.html with still frames per exercise
@@ -64,34 +64,6 @@ def check_sections(template):
         sys.exit("unbalanced <div> in section " + ", ".join(bad))
 
 
-def between(text, start, end):
-    i = text.index(start) + len(start)
-    return text[i:text.index(end, i)]
-
-
-def build_ommetje(template):
-    """ommetje/index.html: the Wandelen tab as a standalone app, from the same markup, styles and walk.js."""
-    style = re.search(r"<style>(.*?)</style>", template, re.S).group(1).replace("/*{{keyframes}}*/", "")
-    section = re.search(r'    <section id="wandelen".*?</section>', template, re.S).group(0)
-    where = "Die stel je één keer in bij Instellingen › Wandelen."
-    if where not in section:
-        sys.exit("ommetje: the Wandelen setup text changed; update build_ommetje")
-    section = section.replace(where, "Die stel je één keer in onderaan deze pagina, bij Instellingen.")
-    settings = between(template, "<!--walk-settings-->\n", "<!--/walk-settings-->")
-    settings = settings.replace('<h3 class="mini-title">Wandelen</h3>', '<h3 class="mini-title">Routes en API-key</h3>', 1)
-    follow = between(template, "<!--walk-follow-->\n", "\n<!--/walk-follow-->")
-    html = (ROOT / "src" / "ommetje.html").read_text()
-    html = (html.replace("{{style}}", style).replace("{{walksection}}", section)
-            .replace("{{walksettings}}", settings).replace("{{walkfollow}}", follow)
-            .replace("/*{{walkjs}}*/", (ROOT / "src" / "walk.js").read_text().strip()))
-    html = html.replace("{{version}}", hashlib.sha1(html.encode()).hexdigest()[:8])
-    if "{{" in html:
-        sys.exit("ommetje: a placeholder was not filled")
-    (ROOT / "ommetje").mkdir(exist_ok=True)
-    (ROOT / "ommetje" / "index.html").write_text(html)
-    print(f"ommetje/index.html: {len(html) / 1024:.0f} KB")
-
-
 def main():
     template = (ROOT / "src" / "template.html").read_text()
     check_sections(template)
@@ -116,7 +88,6 @@ def main():
     html = html.replace("{{version}}", version)
     (ROOT / "index.html").write_text(html)
     print(f"index.html: {len(html) / 1024:.0f} KB, {len(css_all)} animations")
-    build_ommetje(template)
 
     if "--debug" in sys.argv:
         from rig import sample
