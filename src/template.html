@@ -188,7 +188,6 @@
         #tab4:checked ~ .topbar .t4, #tab5:checked ~ .topbar .t5, #tab6:checked ~ .topbar .t6,
         #tab7:checked ~ .topbar .t7, #tab8:checked ~ .topbar .t8, #tab9:checked ~ .topbar .t9,
         #tab10:checked ~ .topbar .t10 { display: inline; }
-        .topbar-brand { margin-left: auto; font-size: 0.78rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
 
         /* Bottom navigation, always visible: a floating capsule of glass, like the tab bar in iOS */
         :root {
@@ -979,7 +978,6 @@
             cursor: pointer;
         }
         .sync-warn[hidden] { display: none; }
-        .sync-warn:not([hidden]) ~ .topbar-brand { display: none; }
         .sync-status { font-size: 0.85rem; color: var(--text-muted); }
         .sync-status.ok { color: var(--primary-dark); }
         .sync-status.err { color: #dc2626; }
@@ -1322,7 +1320,6 @@
         <span class="t t10">Wandelen</span>
     </div>
     <label for="tab7" class="sync-warn" id="sync-warn" hidden>⚠ Niet gesynct</label>
-    <span class="topbar-brand">Trainingsgids</span>
 </div>
 
 <nav class="bottom-nav" aria-label="Menu">
