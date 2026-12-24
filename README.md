@@ -23,7 +23,7 @@ The home-screen icon (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) is
 
 The drawn animations are plain SVG with CSS keyframes, without JavaScript, so they also work offline and in the iOS Files preview. Rendered videos are loaded from `media/` and play only while visible. Tap an animation to pause it. With "reduce motion" turned on, animations start paused.
 
-The guide opens in dark mode; Instellingen > Weergave can switch to Auto (follow the phone) or Licht.
+The guide opens in the Neon look; Instellingen > Weergave can switch to Auto (follow the phone), Licht or Donker. Neon is near-black with pink and mint; its rules are in `src/neon.css`.
 
 ## Wandelen (walks)
 
