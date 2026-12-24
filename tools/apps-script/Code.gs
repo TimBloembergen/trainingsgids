@@ -36,7 +36,7 @@
 
 // Raise this with every change to this file: the guide is built with this
 // number and shows the update steps while the sheet's script is older.
-var SCRIPT_VERSION = 7;
+var SCRIPT_VERSION = 6;
 
 var TRAINING_SHEET = 'Trainingsschema & Logboek';
 var WEIGHT_SHEET = 'Gewicht & Metingen';
@@ -406,59 +406,10 @@ function syncWeights_(sheet, weights, notes, anchor, out) {
   });
 }
 
-/** A number as the iPhone writes it: "532", "1,234", "512.75" or "512,75 count"; NaN when there is none. */
-function stepNumber_(text) {
-  var m = /\d[\d.,]*/.exec(text);
-  if (!m) { return NaN; }
-  var n = m[0].replace(/[.,]$/, '');
-  if (/^\d{1,3}([.,]\d{3})+$/.test(n)) { return Number(n.replace(/[.,]/g, '')); }  // thousands
-  var dec = Math.max(n.lastIndexOf('.'), n.lastIndexOf(','));
-  return dec < 0 ? Number(n) : Number(n.slice(0, dec).replace(/[.,]/g, '') + '.' + n.slice(dec + 1));
-}
-
-/** Steps per hour of one device, sent as "start times | values" (one per line): { 14: 532, ... }. Null when it does not add up. */
-function hours_(text) {
-  var lines = function (t) { return String(t || '').split(/[\r\n]+/).map(function (v) { return v.trim(); }).filter(String); };
-  var parts = String(text).split('|');
-  var times = lines(parts[0]), values = lines(parts[1]);
-  if (parts.length !== 2 || times.length !== values.length) { return null; }
-  var out = {};
-  for (var i = 0; i < times.length; i++) {
-    var t = /(\d{1,2}):\d{2}(?::\d{2})?\s*([ap])?/i.exec(times[i]);
-    var v = stepNumber_(values[i]);
-    if (!t || !isFinite(v)) { return null; }
-    var h = t[2] ? Number(t[1]) % 12 + (/p/i.test(t[2]) ? 12 : 0) : Number(t[1]);
-    out[h] = (out[h] || 0) + v;
-  }
-  return out;
-}
-
-/**
- * Daily step count from an iOS Shortcut: { action: 'steps', date, steps }, or
- * { action: 'steps', date, watch, phone } with the steps per hour of both
- * devices (see hours_). They count the same steps, so each hour takes the
- * highest of the two: the watch by day, the phone when the watch is off.
- */
+/** Daily step count from an iOS Shortcut: { action: 'steps', date, steps }. */
 function steps_(ss, props, body) {
   var date = isIso_(body.date) ? body.date : iso_(new Date());
-  var steps, detail = {};
-  if (body.watch !== undefined || body.phone !== undefined) {
-    var dev = { watch: hours_(body.watch === undefined ? '|' : body.watch), phone: hours_(body.phone === undefined ? '|' : body.phone) };
-    for (var k in dev) {
-      if (!dev[k]) { return { ok: false, error: 'Stappen per uur niet te lezen (' + k + ')', received: String(body[k]).slice(0, 300) }; }
-    }
-    var sum = function (o) { return Math.round(Object.keys(o).reduce(function (t, h) { return t + o[h]; }, 0)); };
-    var best = {};
-    [dev.watch, dev.phone].forEach(function (o) {
-      Object.keys(o).forEach(function (h) { best[h] = Math.max(best[h] || 0, o[h]); });
-    });
-    // nothing at all: health data was locked or a source name is wrong, so keep what is there
-    if (!Object.keys(best).length) { return { ok: false, error: 'Geen stappen gevonden: controleer de namen bij Source' }; }
-    steps = sum(best);
-    detail = { watch: sum(dev.watch), phone: sum(dev.phone) };
-  } else {
-    steps = Math.round(Number(String(body.steps).replace(',', '.')));
-  }
+  var steps = Math.round(Number(String(body.steps).replace(',', '.')));
   if (!isFinite(steps) || steps < 0) { return { ok: false, error: 'Ongeldig aantal stappen' }; }
   var all = JSON.parse(props.getProperty('STEPS') || '{}');
   all[date] = steps;
@@ -480,9 +431,7 @@ function steps_(ss, props, body) {
   var avg = Math.round(days.reduce(function (s, d) { return s + all[d]; }, 0) / days.length);
   sheet.getRange(row, lay.steps).setValue(avg);
   labelWeek_(sheet, values, lay, row, w, anchor);
-  var out = { ok: true, week: w, days: days.length, average: avg, steps: steps };
-  for (var d in detail) { out[d] = detail[d]; }
-  return out;
+  return { ok: true, week: w, days: days.length, average: avg };
 }
 
 /** Writes the steps per day into the tab "Stappen" (created when needed): one row per week, with its average. */
