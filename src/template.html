@@ -63,7 +63,6 @@
             --glass-text: #1d1d1f;
             --c-steps: #0f8a76;
             --c-walk: #2563eb;
-            --c-weight: #b45309;
             --c-abs: #be185d;
             color-scheme: light;
         }
@@ -103,7 +102,6 @@
                 --glass-text: #f5f5f7;
                 --c-steps: #5fd3bb;
                 --c-walk: #7fb2ff;
-                --c-weight: #f0c965;
                 --c-abs: #f59ac0;
                 color-scheme: dark;
             }
@@ -143,7 +141,6 @@
             --glass-text: #f5f5f7;
             --c-steps: #5fd3bb;
             --c-walk: #7fb2ff;
-            --c-weight: #f0c965;
             --c-abs: #f59ac0;
             color-scheme: dark;
         }
@@ -351,12 +348,8 @@
         .dash-btns { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
         .dash-btns label.start-btn { margin: 0; }
         .dash-btns .ghost { display: grid; place-items: center; padding: 0 16px; border: 1px solid var(--border); border-radius: 10px; font-weight: 700; cursor: pointer; }
-        .goal-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; max-width: 360px; }
-        .goal-form label { display: grid; gap: 2px; font-size: 0.85rem; font-weight: 600; min-width: 0; }
-        .goal-form input {
-            font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--border);
-            border-radius: 8px; background: var(--card-bg); color: var(--text); width: 100%; min-width: 0;
-        }
+
+        #instellingen .log-actions + .noscript-note, #instellingen form + .noscript-note { margin-top: 10px; }
 
         /* Day overview: stats, compact exercise list, start button */
         .day-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 0.85rem; color: var(--text-muted); }
@@ -1384,18 +1377,13 @@
             <svg class="dash-ring" id="ring-abs" viewBox="0 0 78 78" aria-hidden="true"></svg>
         </label>
         <div class="dash-sec">Bewegen</div>
-        <label for="tab7" class="dash-card" style="--c: var(--c-steps)">
+        <label for="tab9" class="dash-card" style="--c: var(--c-steps)">
             <span><h3>Stappen</h3><p class="dash-main" id="steps-main"></p><p class="dash-sub" id="steps-sub"></p></span>
             <svg class="dash-ring" id="ring-steps" viewBox="0 0 78 78" aria-hidden="true"></svg>
         </label>
         <label for="tab10" class="dash-card" style="--c: var(--c-walk)">
             <span><h3>Wandelen</h3><p class="dash-main" id="walk-main"></p><p class="dash-sub" id="walk-sub"></p></span>
             <svg class="dash-ring" id="ring-walk" viewBox="0 0 78 78" aria-hidden="true"></svg>
-        </label>
-        <div class="dash-sec">Lichaam</div>
-        <label for="tab6" class="dash-card" style="--c: var(--c-weight)">
-            <span><h3>Gewicht</h3><p class="dash-main" id="weight-main"></p><p class="dash-sub" id="weight-sub"></p></span>
-            <svg class="dash-ring" id="ring-weight" viewBox="0 0 78 78" aria-hidden="true"></svg>
         </label>
     </section>
 
@@ -2065,17 +2053,13 @@
             <textarea id="week-note" rows="3" placeholder="Hoe ging deze week? Komt in 'Opmerkingen &amp; Voortgang'."></textarea>
             <div class="log-actions"><button type="button" id="note-save">Notitie opslaan</button></div>
         </div>
-        <div class="card-plain">
-            <h3 class="mini-title">Stappen deze week</h3>
-            <p class="empty-note" id="steps-week">Komen binnen via de Opdrachten-app (Apple Health).</p>
-        </div>
     </section>
 
     <!-- VOORTGANG -->
     <section id="voortgang" class="day-section">
         <div class="day-header">
             <h2>Voortgang</h2>
-            <span>Uit wat je in de app logt: hoe vaak je traint, je gewicht en per oefening hoe zwaar en hoeveel herhalingen. Tik op een grafiek voor de waarden.</span>
+            <span>Je verloop over langere tijd: trainingen, gewicht, stappen en per oefening hoe zwaar. Tik op een grafiek voor de waarden.</span>
         </div>
         <div class="pg-tiles" id="pg-tiles"></div>
         <div class="card-plain">
@@ -2085,6 +2069,10 @@
         <div class="card-plain">
             <h3 class="mini-title">Gewicht <small id="pg-weight-sub"></small></h3>
             <div id="pg-weight"></div>
+        </div>
+        <div class="card-plain">
+            <h3 class="mini-title">Stappen per dag <small id="pg-steps-sub"></small></h3>
+            <div id="pg-steps"></div>
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Per oefening <small>· tik voor de grafiek</small></h3>
@@ -2239,14 +2227,6 @@
                 <input type="checkbox" id="wake-toggle" checked>
                 <span>Scherm aan tijdens training<small id="wake-note">Op de pagina's van Dag 1 t/m 4 en het buikspierkwartier</small></span>
             </label>
-        </div>
-        <div class="card-plain">
-            <h3 class="mini-title">Streefgewicht</h3>
-            <p class="settings-text">Voor de gewichtsring op de weekpagina.</p>
-            <div class="goal-form">
-                <label>Gewicht (kg)<input id="goal-kg" type="text" inputmode="decimal" placeholder="bijv. 78"></label>
-            </div>
-            <p class="settings-text" id="goal-msg" aria-live="polite"></p>
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Apple Gezondheid &amp; Fitness</h3>
@@ -3076,17 +3056,12 @@
     });
 
     // ---------- dashboard (week page) ----------
-    var GOALS_KEY = "tg:goals";  // { kg: target weight }
     var STEP_GOAL = 10000;
-    function targetKg() {
-        try { return +(JSON.parse(localStorage.getItem(GOALS_KEY)) || {}).kg || 0; } catch (e) { return 0; }
-    }
     var RING_ICONS = {
         heart: ["M12 20.3C6.6 16.4 3.4 13.2 3.4 9.3a4.6 4.6 0 0 1 8.6-2.3 4.6 4.6 0 0 1 8.6 2.3c0 3.9-3.2 7.1-8.6 11z", true],
         core: ["M7.5 3.5c.8 3.4.8 5.6.3 8.500-.4 2.600-.2 5.500.7 8.500M16.500 3.500c-.8 3.400-.8 5.600-.3 8.500.4 2.600.2 5.500-.7 8.500M12 6v11M9.800 9.300h4.400M9.700 13h4.600", false],
         steps: ["M8.200 3.500c1.900 0 2.900 2 2.900 4.500 0 1.700-.6 3-.7 4.300H6.300C6.200 11 5.300 9.800 5.300 7.900c0-2.500 1.100-4.400 2.900-4.400zM6.400 14.500h3.900c0 1.600-.7 2.600-1.900 2.600s-2-1-2-2.600zM15.800 6.900c1.800 0 2.900 1.900 2.900 4.400 0 1.900-.9 3.100-1 4.400h-4.100c-.1-1.300-.7-2.600-.7-4.300 0-2.500 1-4.500 2.900-4.500zM13.700 17.900h3.900c0 1.600-.8 2.600-2 2.600s-1.900-1-1.900-2.600z", true],
-        walk: ["M12 21c-4.200-4.500-6.300-7.900-6.300-10.900a6.300 6.300 0 0 1 12.600 0c0 3-2.100 6.400-6.300 10.900zM12 12.300a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400z", false],
-        scale: ["M7 3.800h10A3.200 3.200 0 0 1 20.200 7v10a3.200 3.200 0 0 1-3.200 3.200H7A3.200 3.200 0 0 1 3.800 17V7A3.200 3.200 0 0 1 7 3.800zM8 10a5.600 5.600 0 0 1 8 0l-1.600 1.800H9.600zM12 11.600l1-2.200", false]
+        walk: ["M12 21c-4.200-4.500-6.300-7.900-6.300-10.900a6.300 6.300 0 0 1 12.600 0c0 3-2.100 6.400-6.300 10.900zM12 12.300a2.200 2.200 0 1 0 0-4.400 2.200 2.200 0 0 0 0 4.400z", false]
     };
     // parts: how full each piece of the ring is, 0 to 1, clockwise from the top
     function ring(id, parts, icon) {
@@ -3181,7 +3156,7 @@
             while (steps[d] >= goal) { streak++; d = addDays(d, -1); }
             var inWeek = sd.filter(function (x) { return x >= mon; });
             setText("steps-sub", (last === now ? "Vandaag" : last === addDays(now, -1) ? "Gisteren" : dayMonth(last)) +
-                (streak > 1 ? " · " + streak + " dagen op rij gehaald" : inWeek.length > 1 ? " · gemiddeld " + nf(inWeek.reduce(function (t, x) { return t + steps[x]; }, 0) / inWeek.length) + " deze week" : ""));
+                (streak > 1 ? " · " + streak + " dagen op rij gehaald" : inWeek.length > 1 ? " · gem. " + nf(inWeek.reduce(function (t, x) { return t + steps[x]; }, 0) / inWeek.length) + " deze week" : ""));
             ring("ring-steps", pieces(steps[last] / goal, 4), "steps");
         } else {
             setText("steps-main", "Nog geen stappen");
@@ -3193,32 +3168,7 @@
         setText("walk-main", walks.length ? nl(walks.reduce(function (t, w) { return t + (w.walked || 0); }, 0) / 1000) + " km deze week" : "Nog niet deze week");
         setText("walk-sub", walks.length ? count(walks.length, "wandeling", "wandelingen") : "Maak een rondje vanaf je huis");
         ring("ring-walk", week.map(function (d) { return walks.some(function (w) { return w.date === d; }) ? 1 : 0; }), "walk");
-        // weight: the way from the first weighing to the target
-        var wd2 = Object.keys(body.weights).filter(function (d) { return body.weights[d] !== null; }).sort(), target = targetKg();
-        if (wd2.length) {
-            var first = +body.weights[wd2[0]], cur = +body.weights[wd2[wd2.length - 1]], diff = cur - first;
-            setText("weight-main", nl(cur) + " kg" + (target ? " / " + nl(target) + " kg" : ""));
-            setText("weight-sub", (wd2.length > 1 ? (diff > 0 ? "+" : diff < 0 ? "−" : "±") + nl(Math.abs(diff)) + " kg sinds " + dayMonth(wd2[0]) : "1e weging op " + dayMonth(wd2[0])) +
-                (target ? "" : " · streefgewicht: zie Instellingen"));
-            var way = target - first;
-            ring("ring-weight", pieces(!target ? 0 : Math.abs(cur - target) < 0.05 ? 1 : way ? Math.max(0, Math.min(1, diff / way)) : 0, 4), "scale");
-        } else {
-            setText("weight-main", "Nog geen weging");
-            setText("weight-sub", "Weeg je bij Metingen");
-            ring("ring-weight", [0, 0, 0, 0], "scale");
-        }
     }
-    (function () {
-        var kg = document.getElementById("goal-kg");
-        kg.value = targetKg() ? String(targetKg()).replace(".", ",") : "";
-        kg.addEventListener("change", function () {
-            var k = Math.round(parseFloat(kg.value.replace(",", ".")) * 10) / 10;
-            if (kg.value.trim() && !(k >= 30 && k <= 300)) { setText("goal-msg", "Vul een gewicht in tussen 30 en 300 kg."); return; }
-            try { localStorage.setItem(GOALS_KEY, JSON.stringify({ kg: k || 0 })); } catch (e) { /* ignore */ }
-            setText("goal-msg", "✓ Opgeslagen");
-            renderWeek();
-        });
-    })();
 
     // ---------- clear ----------
     document.getElementById("log-clear").addEventListener("click", function () {
@@ -3304,7 +3254,7 @@
         });
     }
     // ---------- settings backup in the sheet (the script keeps it in its properties) ----------
-    var SETTINGS_KEYS = ["tg:ors-key", "tg:walk-prefs", "tg:walk-favs", "tg:theme", "tg:health-auto", "tg:wake", "tg:goals"];
+    var SETTINGS_KEYS = ["tg:ors-key", "tg:walk-prefs", "tg:walk-favs", "tg:theme", "tg:health-auto", "tg:wake"];
     // { base: this device restored the backup or made the first one, hash: of what the sheet has from it }
     var SETTINGS_STATE = "tg:settings-sync";
     function settingsData() {
@@ -3757,16 +3707,9 @@
         if (!overview) { return; }
         renderBlocks(document.getElementById("voeding-blocks"), overview.voeding);
         renderBlocks(document.getElementById("metingen-blocks"), overview.metingen);
-        var mon = mondayOf(today());
-        var days = Object.keys(overview.steps || {}).filter(function (d) { return mondayOf(d) === mon; }).sort();
-        var stepsEl = document.getElementById("steps-week");
-        if (days.length) {
-            var total = days.reduce(function (s, d) { return s + overview.steps[d]; }, 0);
-            stepsEl.textContent = days.map(function (d) { return shortDate(d) + ": " + overview.steps[d].toLocaleString("nl-NL"); }).join(" · ")
-                + " — gemiddeld " + Math.round(total / days.length).toLocaleString("nl-NL") + " per dag";
-        }
         var wk = weekNumber(today());
         document.getElementById("note-week").textContent = wk ? "(week " + wk + ")" : "";
+        if (pgTab && pgTab.checked) { renderProgress(); }  // new steps on the open page
     }
     function renderWeights() {
         var list = document.getElementById("weight-list");
@@ -4020,9 +3963,9 @@
         var L = 22, R = 6, T = 10, B = 24, pw = W - L - R, ph = H - T - B;
         var max = Math.max(o.goal + 1, Math.max.apply(null, bars.map(function (b) { return b.v; })));
         function y(v) { return T + (1 - v / max) * ph; }
-        for (var v = 0; v <= max; v += 2) {
+        for (var v = 0; v <= max; v += o.step || 2) {
             svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), "class": "grid" }, svg);
-            svgEl("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", "class": "axis-t" }, svg).textContent = String(v);
+            svgEl("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", "class": "axis-t" }, svg).textContent = v + (v && o.unit || "");
         }
         var band = pw / bars.length, bw = Math.max(4, Math.min(28, band - 4));
         function cx(i) { return L + band * (i + 0.5); }
@@ -4134,6 +4077,22 @@
             lineChart(wHost, wDates.map(function (d) {
                 return { d: d, v: +body.weights[d], tip: shortDate(d) + "\n" + nl(+body.weights[d]) + " kg" };
             }), { unit: "kg", label: "Gewicht van " + nl(+body.weights[wDates[0]]) + " naar " + nl(+body.weights[wDates[wDates.length - 1]]) + " kg" });
+        }
+
+        // steps per day, the last two weeks (from the sheet)
+        var sHost = document.getElementById("pg-steps"), steps = overview && overview.steps || {}, sBars = [], sSum = 0, sDays = 0;
+        for (var back = 13; back >= 0; back--) {
+            var day = addDays(now, -back), n = steps[day] || 0;
+            if (n) { sSum += n; sDays++; }
+            sBars.push({ label: dayMonth(day), v: n / 1000, now: day === now, tip: shortDate(day) + "\n" + (n ? n.toLocaleString("nl-NL") + " stappen" : "niets binnengekomen") });
+        }
+        document.getElementById("pg-steps-sub").textContent = sDays ? "· gemiddeld " + Math.round(sSum / sDays).toLocaleString("nl-NL") + ", doel " + STEP_GOAL.toLocaleString("nl-NL") : "";
+        if (sDays) {
+            barChart(sHost, sBars, { goal: STEP_GOAL / 1000, step: 5, unit: "k", label: "Stappen per dag, laatste 14 dagen, gemiddeld " + Math.round(sSum / sDays) });
+        } else {
+            sHost.className = "";
+            sHost.textContent = "";
+            sHost.appendChild(el("p", "empty-note", "Nog geen stappen in de laatste twee weken. Ze komen binnen via de Opdrachten-app (Apple Gezondheid) en je sheet."));
         }
 
         // per exercise
