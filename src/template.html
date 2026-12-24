@@ -167,7 +167,8 @@
             pointer-events: none;
         }
 
-        /* Top bar */
+        /* Top bar. The day bar and the session bar start right below it, where they stick: no shift on scrolling */
+        :root { --bar-h: calc(56px + env(safe-area-inset-top)); --page-top: 24px; }
         .topbar {
             position: sticky;
             top: 0;
@@ -175,7 +176,7 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            min-height: 54px;
+            height: var(--bar-h);
             padding: env(safe-area-inset-top) 16px 0;
             background: var(--topbar);
             color: var(--on-topbar);
@@ -187,7 +188,6 @@
         #tab4:checked ~ .topbar .t4, #tab5:checked ~ .topbar .t5, #tab6:checked ~ .topbar .t6,
         #tab7:checked ~ .topbar .t7, #tab8:checked ~ .topbar .t8, #tab9:checked ~ .topbar .t9,
         #tab10:checked ~ .topbar .t10 { display: inline; }
-        .topbar-brand { margin-left: auto; font-size: 0.78rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
 
         /* Bottom navigation, always visible: a floating capsule of glass, like the tab bar in iOS */
         :root {
@@ -270,12 +270,12 @@
         /* Day switch on the training pages */
         .day-switch {
             position: sticky;
-            top: calc(57px + env(safe-area-inset-top));
+            top: var(--bar-h);
             z-index: 100;
             display: none;
             grid-template-columns: minmax(0, 0.8fr) repeat(4, minmax(0, 1fr)) minmax(0, 0.8fr);
             gap: 4px;
-            margin: 0 -16px 18px;
+            margin: calc(0px - var(--page-top)) -16px 18px;
             padding: 8px 16px;
             background: var(--bg);
         }
@@ -542,9 +542,9 @@
         .day-switch[hidden] { display: none !important; }
         .session-bar {
             position: sticky;
-            top: calc(57px + env(safe-area-inset-top));
+            top: var(--bar-h);
             z-index: 100;
-            margin: 0 -16px 18px;
+            margin: calc(0px - var(--page-top)) -16px 18px;
             padding: 10px 16px;
             background: var(--bg);
         }
@@ -632,7 +632,7 @@
 
         .container {
             max-width: 960px;
-            margin: 24px auto;
+            margin: var(--page-top) auto 24px;
             padding: 0 16px;
         }
         .day-section {
@@ -978,7 +978,6 @@
             cursor: pointer;
         }
         .sync-warn[hidden] { display: none; }
-        .sync-warn:not([hidden]) ~ .topbar-brand { display: none; }
         .sync-status { font-size: 0.85rem; color: var(--text-muted); }
         .sync-status.ok { color: var(--primary-dark); }
         .sync-status.err { color: #dc2626; }
@@ -1321,7 +1320,6 @@
         <span class="t t10">Wandelen</span>
     </div>
     <label for="tab7" class="sync-warn" id="sync-warn" hidden>⚠ Niet gesynct</label>
-    <span class="topbar-brand">Trainingsgids</span>
 </div>
 
 <nav class="bottom-nav" aria-label="Menu">
