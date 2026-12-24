@@ -18,7 +18,8 @@
  * per set) in the tab "App-logboek", so a new install of the guide can get
  * its logbook back (action "restore"). Walks from the guide's Wandelen tab
  * go to the tab "Wandelingen" (created when needed), one row per walk. An iOS
- * Shortcut can post the daily step count. Every request needs the secret code
+ * Shortcut can post the daily step count: each day goes to the tab "Stappen"
+ * (one row per week), the week's average to the weight tab. Every request needs the secret code
  * from the script properties.
  *
  * The guide's settings (route key, walk preferences, saved routes, theme and
@@ -35,7 +36,7 @@
 
 // Raise this with every change to this file: the guide is built with this
 // number and shows the update steps while the sheet's script is older.
-var SCRIPT_VERSION = 5;
+var SCRIPT_VERSION = 6;
 
 var TRAINING_SHEET = 'Trainingsschema & Logboek';
 var WEIGHT_SHEET = 'Gewicht & Metingen';
@@ -45,6 +46,9 @@ var LOG_HEAD = ['Soort', 'Datum', 'Oefening', 'Set', 'Kg', 'Reps', 'Tekst'];
 var WALK_SHEET = 'Wandelingen';
 var WALK_HEAD = ['Datum', 'Start', 'Week', 'Gelopen (km)', 'Stappen (±)', 'Duur', 'Tempo (min/km)', 'Gepland (km)', 'Naam', 'Soort', 'ID', 'Spoor'];
 var WALK_KINDS = { plain: 'Gewoon', green: 'Groen & rustig', nature: 'Natuurpaden' };
+var STEPS_SHEET = 'Stappen';
+var STEPS_HEAD = ['Week', 'Periode', 'Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo', 'Gemiddeld'];
+var STEPS_DAYS = 400;  // days kept: a script property holds at most 9 KB
 var MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 var DAY_HEADERS = ['Ma (kg)', 'Di (kg)', 'Wo (kg)', 'Do (kg)', 'Vr (kg)', 'Za (kg)', 'Zo (kg)'];
 
@@ -409,8 +413,10 @@ function steps_(ss, props, body) {
   if (!isFinite(steps) || steps < 0) { return { ok: false, error: 'Ongeldig aantal stappen' }; }
   var all = JSON.parse(props.getProperty('STEPS') || '{}');
   all[date] = steps;
+  Object.keys(all).sort().slice(0, -STEPS_DAYS).forEach(function (d) { delete all[d]; });
   props.setProperty('STEPS', JSON.stringify(all));
   var anchor = anchor_(props, ss, date);
+  writeSteps_(ss, all, anchor);
   var sheet = sheet_(ss, WEIGHT_SHEET);
   var values = sheet.getDataRange().getDisplayValues();
   var lay = weightLayout_(values);
@@ -426,6 +432,30 @@ function steps_(ss, props, body) {
   sheet.getRange(row, lay.steps).setValue(avg);
   labelWeek_(sheet, values, lay, row, w, anchor);
   return { ok: true, week: w, days: days.length, average: avg };
+}
+
+/** Writes the steps per day into the tab "Stappen" (created when needed): one row per week, with its average. */
+function writeSteps_(ss, all, anchor) {
+  var weeks = {};
+  Object.keys(all).filter(isIso_).forEach(function (d) {
+    var mon = iso_(monday_(d));
+    weeks[mon] = weeks[mon] || ['', '', '', '', '', '', ''];
+    weeks[mon][(parseDate_(d).getUTCDay() + 6) % 7] = all[d];
+  });
+  var rows = Object.keys(weeks).sort().map(function (mon) {
+    var days = weeks[mon], known = days.filter(function (v) { return v !== ''; });
+    var w = anchor ? weekOf_(anchor, mon) : 0;
+    return [w > 0 ? w : '', rangeLabel_(mon)].concat(days,
+      Math.round(known.reduce(function (s, v) { return s + v; }, 0) / known.length));
+  });
+  if (!rows.length) { return; }
+  var sh = ss.getSheetByName(STEPS_SHEET) || ss.insertSheet(STEPS_SHEET, ss.getSheets().length);
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length + 1, 2).setNumberFormat('@');
+  sh.getRange(2, 3, rows.length, 8).setNumberFormat('#,##0');
+  sh.getRange(1, 1, rows.length + 1, STEPS_HEAD.length).setValues([STEPS_HEAD].concat(rows));
+  sh.getRange(1, 1, 1, STEPS_HEAD.length).setFontWeight('bold');
+  sh.setFrozenRows(1);
 }
 
 // ---------- overview for the guide ----------
@@ -486,6 +516,7 @@ function sync_(ss, props, body) {
     metingen: blocks_(sheet_(ss, WEIGHT_SHEET))
   };
   out.steps = JSON.parse(props.getProperty('STEPS') || '{}');
+  if (!ss.getSheetByName(STEPS_SHEET)) { writeSteps_(ss, out.steps, anchor); }  // the days from before this tab
   return out;
 }
 
