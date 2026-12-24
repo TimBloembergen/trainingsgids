@@ -33,6 +33,11 @@
             --frame: #71717a;
             --line: rgba(0, 0, 0, 0.5);
             --hl: #ff6f91;
+            --glass: rgba(34, 33, 40, 0.66);
+            --glass-edge: rgba(255, 255, 255, 0.12);
+            --glass-shine: rgba(255, 255, 255, 0.16);
+            --glass-pill: rgba(255, 255, 255, 0.13);
+            --glass-text: #f5f5f7;
             --c-steps: #78e2cb;
             --c-walk: #86bbff;
             --c-weight: #f3d374;
@@ -44,8 +49,6 @@
         [data-theme="neon"] .topbar { min-height: 56px; }
         [data-theme="neon"] .topbar-title { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
         [data-theme="neon"] .topbar-brand { font-size: 0.72rem; }
-        [data-theme="neon"] .bottom-nav { background: #101014; border-top: 1px solid var(--border); box-shadow: none; }
-        [data-theme="neon"] .bn-item { color: #8b8b98; }
 
         /* headings and cards */
         [data-theme="neon"] .day-header { background: var(--bench-bg); border-left: 0; border-radius: 10px; padding: 14px 16px; box-shadow: none; }
