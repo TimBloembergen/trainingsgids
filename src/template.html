@@ -2384,15 +2384,27 @@
     // ---------- new version check ----------
     // The home-screen app has no reload button, so compare our build with the published one.
     var BUILD = (document.querySelector('meta[name="tg-build"]') || {}).content;
-    var newBuild = null;
+    var UPDATE_KEY = "tg:update:v1";  // the build the user last updated to
+    var newBuild = null, openedAt = Date.now();
+    // The phone keeps the start page for a while, so the app would reopen in the old version: replace that copy.
+    function refreshStartPage() {
+        fetch(location.pathname, { cache: "reload" }).catch(function () { /* next check */ });
+    }
+    function openBuild(build) { location.replace(location.pathname + "?v=" + (build || Date.now())); }
     function checkUpdate(manual) {
         if (!window.fetch || location.protocol === "file:") { return; }
         fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" })
             .then(function (r) { return r.text(); })
             .then(function (html) {
                 var m = /name="tg-build" content="([^"]+)"/.exec(html);
-                if (m && m[1] !== BUILD) {
+                var newer = m && m[1] !== BUILD;
+                if (newer || location.search) { refreshStartPage(); }
+                if (newer) {
                     newBuild = m[1];
+                    var accepted = null;
+                    try { accepted = localStorage.getItem(UPDATE_KEY); } catch (e) { /* ignore */ }
+                    // already updated to this build, but opened from the old copy: go there without asking again
+                    if (accepted === newBuild && location.search !== "?v=" + newBuild && Date.now() - openedAt < 5000) { openBuild(newBuild); return; }
                     document.getElementById("update-bar").hidden = false;
                 } else if (manual) {
                     alert("Je hebt de nieuwste versie (" + BUILD + ").");
@@ -2401,7 +2413,8 @@
             .catch(function () { if (manual) { alert("Kon niet controleren op updates. Ben je online?"); } });
     }
     document.getElementById("update-now").addEventListener("click", function () {
-        location.replace(location.pathname + "?v=" + (newBuild || Date.now()));
+        try { if (newBuild) { localStorage.setItem(UPDATE_KEY, newBuild); } } catch (e) { /* ignore */ }
+        openBuild(newBuild);
     });
     document.getElementById("check-update").addEventListener("click", function (ev) {
         ev.preventDefault();
