@@ -3541,7 +3541,7 @@
         setTimeout(submitSync, 300);
     })();
     document.addEventListener("visibilitychange", function () {
-        if (document.visibilityState === "visible" && sync.pending && configured()) { syncNow(true); }
+        if (document.visibilityState === "visible" && configured() && (sync.pending || overviewStale())) { syncNow(true); }
     });
     idleStatus();
 
@@ -3553,6 +3553,8 @@
     body.notes = body.notes || {};
     var overview = (function () { try { return JSON.parse(localStorage.getItem(OVERVIEW_KEY)); } catch (e) { return null; } })();
 
+    // on opening and on coming back to the app, a quiet sync brings new steps when the last one is over 10 minutes old
+    function overviewStale() { return !overview || Date.now() - overview.at > 10 * 60 * 1000; }
     function saveBody() {
         try { localStorage.setItem(BODY_KEY, JSON.stringify(body)); } catch (e) { /* ignore */ }
     }
@@ -3736,8 +3738,7 @@
     renderWeights();
     renderOverview();
     refreshTraining();
-    // refresh the sheet overview quietly when it is older than 10 minutes
-    if (configured() && (!overview || Date.now() - overview.at > 10 * 60 * 1000)) { syncNow(true); }
+    if (configured() && overviewStale()) { syncNow(true); }
 
     // ---------- rendered animation videos ----------
     // Play only while visible (the card moves into the sheet, and it saves battery); the checkbox
