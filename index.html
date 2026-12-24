@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="fa978da8">
+    <meta name="tg-build" content="fc25434a">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -1151,6 +1151,11 @@
         .mini-title { font-size: 0.95rem; margin: 6px 0; }
 
         /* Progress page */
+        .pg-avg { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+        .pg-avg p { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; font-size: 0.88rem; }
+        .pg-avg p + p { margin-top: 6px; }
+        .pg-avg b { font-variant-numeric: tabular-nums; }
+        .pg-avg small { grid-column: 1 / -1; color: var(--text-muted); font-size: 0.76rem; }
         .pg-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
         .pg-tile { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; min-width: 0; }
         .pg-tile span { display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
@@ -1160,6 +1165,7 @@
         .chart { position: relative; margin-top: 4px; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
         .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
         .chart .grid { stroke: var(--border); stroke-width: 1; }
+        .chart .bar-t { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--card-bg); stroke-width: 3px; }
         .chart .axis-t { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
         .chart .val-t { fill: var(--text); font-size: 12px; font-weight: 700; }
         .chart .ln { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
@@ -2682,8 +2688,9 @@
             <div id="pg-weight"></div>
         </div>
         <div class="card-plain">
-            <h3 class="mini-title">Stappen per dag <small id="pg-steps-sub"></small></h3>
+            <h3 class="mini-title">Stappen per dag <small>· stippellijn = doel van 10.000</small></h3>
             <div id="pg-steps"></div>
+            <div id="pg-steps-avg" class="pg-avg"></div>
         </div>
         <div class="card-plain">
             <h3 class="mini-title">Per oefening <small>· tik voor de grafiek</small></h3>
@@ -2885,7 +2892,7 @@
             <p class="noscript-note">Om stappen om te rekenen naar afstand. Meet het zo: loop 10 gewone stappen en deel de afstand door 10. Gemiddeld is dat 70 à 80 cm, ongeveer 41% van je lengte. Gelopen stappen zijn een schatting: de GPS-afstand gedeeld door je staplengte.</p>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie fa978da8 · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie fc25434a · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -3757,9 +3764,8 @@
             setText("steps-main", nf(steps[last]) + " / " + nf(goal));
             var streak = 0, d = steps[last] >= goal ? last : addDays(last, -1);
             while (steps[d] >= goal) { streak++; d = addDays(d, -1); }
-            var inWeek = sd.filter(function (x) { return x >= mon; });
             setText("steps-sub", (last === now ? "Vandaag" : last === addDays(now, -1) ? "Gisteren" : dayMonth(last)) +
-                (streak > 1 ? " · " + streak + " dagen op rij gehaald" : inWeek.length > 1 ? " · gem. " + nf(inWeek.reduce(function (t, x) { return t + steps[x]; }, 0) / inWeek.length) + " deze week" : ""));
+                (steps[last] >= goal ? " · " + (streak > 1 ? streak + " dagen op rij gehaald" : "doel gehaald") : last === now ? " · nog " + nf(goal - steps[last]) + " te gaan" : ""));
             ring("ring-steps", pieces(steps[last] / goal, 4), "steps");
         } else {
             setText("steps-main", "Nog geen stappen");
@@ -3895,7 +3901,7 @@
     }
 
     // the script in the sheet: the guide is built with this version of tools/apps-script/Code.gs
-    var SCRIPT_WANT = 5;
+    var SCRIPT_WANT = 6;
     var scriptSetup = document.getElementById("script-setup");
     function scriptNote(text, kind) {
         var el = document.getElementById("script-setup-status");
@@ -4308,10 +4314,18 @@
             target.appendChild(box);
         });
     }
+    // Metingen leaves out the sheet's average steps: Voortgang shows the steps per day, with the averages
+    function withoutSteps(blocks) {
+        return (blocks || []).map(function (b) {
+            var skip = {};
+            b.rows.forEach(function (r) { r.forEach(function (v, c) { if (/^gem\S*\s+stappen/i.test(v)) { skip[c] = true; } }); });
+            return { title: b.title, rows: b.rows.map(function (r) { return r.map(function (v, c) { return skip[c] ? "" : v; }); }) };
+        });
+    }
     function renderOverview() {
         if (!overview) { return; }
         if (overview.voeding && overview.voeding.length) { renderBlocks(document.getElementById("voeding-blocks"), overview.voeding); }  // else keep the hint
-        renderBlocks(document.getElementById("metingen-blocks"), overview.metingen);
+        renderBlocks(document.getElementById("metingen-blocks"), withoutSteps(overview.metingen));
         var wk = weekNumber(today());
         document.getElementById("note-week").textContent = wk ? "(week " + wk + ")" : "";
         if (pgTab && pgTab.checked) { renderProgress(); }  // new steps on the open page
@@ -4564,7 +4578,7 @@
     // bars: [{label, v, tip, now}]
     function barChart(host, bars, o) {
         var c = chartBox(host, o.label, 150), svg = c.svg, W = c.W, H = c.H;
-        var L = 22, R = 6, T = 10, B = 24, pw = W - L - R, ph = H - T - B;
+        var L = 22, R = 6, T = bars.some(function (b) { return b.text; }) ? 22 : 10, B = 24, pw = W - L - R, ph = H - T - B;
         var max = Math.max(o.goal + 1, Math.max.apply(null, bars.map(function (b) { return b.v; })));
         function y(v) { return T + (1 - v / max) * ph; }
         for (var v = 0; v <= max; v += o.step || 2) {
@@ -4573,7 +4587,7 @@
         }
         var band = pw / bars.length, bw = Math.max(4, Math.min(28, band - 4));
         function cx(i) { return L + band * (i + 0.5); }
-        var every = Math.ceil(40 / band);
+        var every = Math.ceil((bars.some(function (b) { return b.text; }) ? 24 : 40) / band);
         var shapes = bars.map(function (b, i) {
             if ((bars.length - 1 - i) % every === 0) {
                 svgEl("text", { x: cx(i), y: H - 6, "text-anchor": "middle", "class": "axis-t" }, svg).textContent = b.label;
@@ -4582,6 +4596,11 @@
             return svgEl("path", { d: barPath(cx(i) - bw / 2, y(b.v), bw, y(0) - y(b.v), 4), "class": "bar" + (b.now ? " now" : "") }, svg);
         });
         svgEl("line", { x1: L, x2: W - R, y1: y(o.goal), y2: y(o.goal), "class": "goal" }, svg);
+        bars.forEach(function (b, i) {
+            if (b.v && b.text) {
+                svgEl("text", { x: cx(i), y: y(b.v) - 5, "text-anchor": "middle", "class": "bar-t", "font-size": band < 38 ? 9 : 11 }, svg).textContent = b.text;
+            }
+        });
         attachHover(c, bars.map(function (b, i) { return cx(i); }), function (i) {
             shapes.forEach(function (s, n) { if (s) { s.classList.toggle("dim", i >= 0 && n !== i); } });
             if (i < 0) { c.tip.hidden = true; return; }
@@ -4683,21 +4702,35 @@
             }), { unit: "kg", label: "Gewicht van " + nl(+body.weights[wDates[0]]) + " naar " + nl(+body.weights[wDates[wDates.length - 1]]) + " kg" });
         }
 
-        // steps per day, the last two weeks (from the sheet)
-        var sHost = document.getElementById("pg-steps"), steps = overview && overview.steps || {}, sBars = [], sSum = 0, sDays = 0;
-        for (var back = 13; back >= 0; back--) {
+        // steps per day, the last seven days (from the sheet); the averages stand apart below the chart
+        var sHost = document.getElementById("pg-steps"), sAvg = document.getElementById("pg-steps-avg"), steps = overview && overview.steps || {};
+        var sBars = [], sAny = false, nf = function (x) { return Math.round(x).toLocaleString("nl-NL"); };
+        for (var back = 6; back >= 0; back--) {
             var day = addDays(now, -back), n = steps[day] || 0;
-            if (n) { sSum += n; sDays++; }
-            sBars.push({ label: dayMonth(day), v: n / 1000, now: day === now, tip: shortDate(day) + "\n" + (n ? n.toLocaleString("nl-NL") + " stappen" : "niets binnengekomen") });
+            sAny = sAny || n > 0;
+            sBars.push({ label: day === now ? "nu" : WD_SHORT[dateOf(day).getDay()], v: n / 1000, text: n ? nf(n) : "", now: day === now,
+                tip: shortDate(day) + "\n" + (n ? nf(n) + " stappen" : "niets binnengekomen") });
         }
-        document.getElementById("pg-steps-sub").textContent = sDays ? "· gemiddeld " + Math.round(sSum / sDays).toLocaleString("nl-NL") + ", doel " + STEP_GOAL.toLocaleString("nl-NL") : "";
-        if (sDays) {
-            barChart(sHost, sBars, { goal: STEP_GOAL / 1000, step: 5, unit: "k", label: "Stappen per dag, laatste 14 dagen, gemiddeld " + Math.round(sSum / sDays) });
+        if (sAny) {
+            barChart(sHost, sBars, { goal: STEP_GOAL / 1000, step: 5, unit: "k", label: "Stappen per dag, laatste 7 dagen: " + sBars.map(function (b) { return b.label + " " + (b.text || "geen"); }).join(", ") });
         } else {
             sHost.className = "";
             sHost.textContent = "";
-            sHost.appendChild(el("p", "empty-note", "Nog geen stappen in de laatste twee weken. Ze komen binnen via de Opdrachten-app (Apple Gezondheid) en je sheet."));
+            sHost.appendChild(el("p", "empty-note", "Nog geen stappen in de laatste 7 dagen. Ze komen binnen via de Opdrachten-app (Apple Gezondheid) en je sheet."));
         }
+        // whole days only: today still counts on, and one day is no average
+        sAvg.textContent = "";
+        sAvg.hidden = !Object.keys(steps).length;
+        [["Gemiddeld laatste 7 dagen", 7], ["Gemiddeld laatste 4 weken", 28]].forEach(function (a) {
+            var from = addDays(now, -a[1]), days = Object.keys(steps).filter(function (d) { return d >= from && d < now; });
+            if (days.length < 2) { return; }
+            var row = el("p");
+            row.appendChild(el("span", "", a[0]));
+            row.appendChild(el("b", "", nf(days.reduce(function (t, d) { return t + steps[d]; }, 0) / days.length)));
+            row.appendChild(el("small", "", "over " + days.length + " dagen"));
+            sAvg.appendChild(row);
+        });
+        if (!sAvg.firstChild) { sAvg.appendChild(el("small", "", "Je gemiddelde komt hier zodra er 2 hele dagen binnen zijn.")); }
 
         // per exercise
         if (!pgDay) {
