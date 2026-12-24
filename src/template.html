@@ -1288,8 +1288,8 @@
 <!--{{figdefs}}-->
 
 <!-- Page state: the pages are CSS radios; JavaScript adds the logbook, rest timer and sheet sync. -->
-<input type="radio" class="tab-radio" id="tab0" name="tab-group" aria-label="Rustdag">
-<input type="radio" class="tab-radio" id="tab1" name="tab-group" checked aria-label="Dag 1">
+<input type="radio" class="tab-radio" id="tab0" name="tab-group" checked aria-label="Deze week">
+<input type="radio" class="tab-radio" id="tab1" name="tab-group" aria-label="Dag 1">
 <input type="radio" class="tab-radio" id="tab2" name="tab-group" aria-label="Dag 2">
 <input type="radio" class="tab-radio" id="tab3" name="tab-group" aria-label="Dag 3">
 <input type="radio" class="tab-radio" id="tab4" name="tab-group" aria-label="Dag 4">
@@ -1319,7 +1319,7 @@
 </div>
 
 <nav class="bottom-nav" aria-label="Menu">
-    <label for="tab1" class="bn-item bn-training" id="nav-training"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.2" y="9.2" width="2.4" height="5.6" rx="1.2"/><rect x="4.4" y="6" width="4" height="12" rx="1.6"/><rect x="8" y="10.7" width="8" height="2.6"/><rect x="15.6" y="6" width="4" height="12" rx="1.6"/><rect x="20.4" y="9.2" width="2.4" height="5.6" rx="1.2"/></svg>Training</label>
+    <label for="tab0" class="bn-item bn-training" id="nav-training"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.2" y="9.2" width="2.4" height="5.6" rx="1.2"/><rect x="4.4" y="6" width="4" height="12" rx="1.6"/><rect x="8" y="10.7" width="8" height="2.6"/><rect x="15.6" y="6" width="4" height="12" rx="1.6"/><rect x="20.4" y="9.2" width="2.4" height="5.6" rx="1.2"/></svg>Training</label>
     <label for="tab10" class="bn-item bn-wandelen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.2" cy="3.7" r="2.2"/><path class="ln" d="M12.6 8.6l-1.2 5.6 3.2 2.9.9 4.4M11.2 14.8l-1 3.3-2.7 3.2M12.4 8.5L9 10.4l-1 3.2M13 8.7l2 3 3 1.1"/></svg>Wandelen</label>
     <label for="tab5" class="bn-item bn-voeding"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.300c-1.700-1.400-5-1.500-6.700.7-2 2.600-1.100 7.100 1.300 10.400 1.300 1.900 2.800 3 4.300 2.300.8-.3 1.400-.3 2.200 0 1.500.7 3-.4 4.300-2.300 2.400-3.300 3.300-7.800 1.300-10.400-1.700-2.200-5-2.100-6.700-.7z"/><path d="M12.200 5.900c-.1-2.300 1.300-4 3.700-4.200.1 2.300-1.300 4-3.700 4.200z"/></svg>Voeding</label>
     <label for="tab6" class="bn-item bn-metingen"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7.500 2.800h9a4.700 4.700 0 0 1 4.700 4.700v9a4.700 4.700 0 0 1-4.700 4.700h-9a4.700 4.700 0 0 1-4.700-4.700v-9a4.700 4.700 0 0 1 4.700-4.700zM6.800 9.300l2.100 2.700h2.300l1.700-3.100.9.500-1.400 2.600h2.700l2.100-2.700a7.600 7.600 0 0 0-10.400 0z"/></svg>Metingen</label>
@@ -1349,10 +1349,6 @@
 
     <!-- RUSTDAG (opened by the script on days without a training) -->
     <section id="rustdag" class="day-section">
-        <div class="day-header">
-            <h2 id="rest-title">Vandaag rustdag</h2>
-            <span id="rest-sub">Herstel hoort bij het schema: je spieren groeien tussen de trainingen door.</span>
-        </div>
         <div class="dash-sec">Training</div>
         <div class="dash-card dash-hero">
             <div>
@@ -1907,7 +1903,7 @@
     <section id="buik" class="day-section">
         <div class="day-header">
             <h2>Buikspierkwartier</h2>
-            <span>Focus: Buikspieren & Core · los van je vier trainingsdagen, doe het wanneer je wilt (bijv. na een training of op een rustdag)</span>
+            <span>Focus: Buikspieren & Core</span>
         </div>
 
         <!-- 1. Crunch met Dumbbell -->
@@ -2024,19 +2020,11 @@
 
     <!-- VOEDING (loaded privately from the Google Sheet) -->
     <section id="voeding" class="day-section">
-        <div class="day-header">
-            <h2>Voeding & overzicht</h2>
-            <span>Uit je Google Sheet, tabblad "Overzicht &amp; Voeding". Wijzig je iets in de sheet, dan zie je het hier na de volgende sync.</span>
-        </div>
         <div class="sheet-blocks" id="voeding-blocks"><p class="empty-note">Nog niet geladen. Stel bij <strong>Instellingen</strong> de koppeling met je Google Sheet in en tik op Sync.</p></div>
     </section>
 
     <!-- METINGEN -->
     <section id="metingen" class="day-section">
-        <div class="day-header">
-            <h2>Gewicht & metingen</h2>
-            <span>Weeg je 's ochtends nuchter. Je gewicht komt in de juiste dag en week van je sheet.</span>
-        </div>
         <div class="card-plain">
             <form id="weight-form" class="weight-form">
                 <label>Datum <input type="date" id="weight-date" required></label>
@@ -2057,10 +2045,6 @@
 
     <!-- VOORTGANG -->
     <section id="voortgang" class="day-section">
-        <div class="day-header">
-            <h2>Voortgang</h2>
-            <span>Je verloop over langere tijd: trainingen, gewicht, stappen en per oefening hoe zwaar. Tik op een grafiek voor de waarden.</span>
-        </div>
         <div class="pg-tiles" id="pg-tiles"></div>
         <div class="card-plain">
             <h3 class="mini-title">Trainingen per week <small>· stippellijn = doel van 4</small></h3>
@@ -2083,10 +2067,6 @@
 
     <!-- WANDELEN -->
     <section id="wandelen" class="day-section">
-        <div class="day-header">
-            <h2>Wandelen</h2>
-            <span>Kies een afstand en krijg willekeurige rondjes vanaf je startpunt. Daarna loodst de app je met GPS over de route.</span>
-        </div>
         <div class="card-plain wk-resume" id="wk-resume" hidden>
             <h3 class="mini-title">Je wandeling loopt nog</h3>
             <p class="settings-text" id="wk-resume-text"></p>
@@ -2162,10 +2142,6 @@
 
     <!-- INSTELLINGEN -->
     <section id="instellingen" class="day-section">
-        <div class="day-header">
-            <h2>Instellingen</h2>
-            <span>Je Google Sheet, weergave, Apple Gezondheid en wandelen.</span>
-        </div>
         <div class="card-plain">
             <h3 class="mini-title">Google Sheet</h3>
             <p class="sync-status" id="sync-status" aria-live="polite">Nog niet ingesteld.</p>
@@ -2452,20 +2428,25 @@
         });
     });
     // ---------- today's training day ----------
-    // Training days: Tue, Thu, Fri, Sun. On other days the rest-day page opens.
+    // Training days: Tue, Thu, Fri, Sun.
     var SCHEDULE = { 2: "tab1", 4: "tab2", 5: "tab3", 0: "tab4" };
     var WEEKDAYS = ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"];
-    var shownDay = null, autoTab = null;
+    var shownDay = null;
     function applyDay() {
         var now = new Date(), wd = now.getDay();
+        var opening = !shownDay;  // walk.js opens its own page when it picks a walk up again
         shownDay = today();
         var tab = SCHEDULE[wd] || "tab0";
-        // only switch when the page is still on the tab we chose earlier
-        var current = document.querySelector('input[name="tab-group"]:checked');
-        if (!autoTab || (current && current.id === autoTab)) {
-            document.getElementById(tab).checked = true;
+        // the app opens on the week page, also on a new day; a training or walk that still runs keeps its page
+        var running = null, walking = null;
+        try {
+            running = JSON.parse(localStorage.getItem("tg:session:v1"));
+            walking = JSON.parse(localStorage.getItem("tg:walk-active"));
+        } catch (e) { /* none */ }
+        if (opening || !walking) {
+            var busy = running && running.date === shownDay && /^tab([1-4]|8)$/.test(running.tab);
+            document.getElementById(busy ? running.tab : "tab0").checked = true;
         }
-        autoTab = tab;
         var checked = document.querySelector('input[name="tab-group"]:checked');
         if (checked && /^tab([0-4]|8)$/.test(checked.id)) { navTraining.setAttribute("for", checked.id); }
         Array.prototype.forEach.call(document.querySelectorAll(".day-switch label:not(.ds-week):not(.ds-buik)"), function (l) {
@@ -2475,17 +2456,12 @@
         });
         var rest = !SCHEDULE[wd];
         document.getElementById("title-week").textContent = rest ? "Rustdag" : "Deze week";
-        document.getElementById("rest-title").textContent = "Vandaag rustdag";
         if (!rest) {
             var todaySeg = document.querySelector('.day-switch label[for="' + tab + '"]');
             todaySeg.classList.add("is-today");
             todaySeg.querySelector(".ds-sub").textContent = "vandaag";
-            var todayTitle = document.querySelector(".topbar .t" + tab.slice(3)).textContent;
-            document.getElementById("rest-title").textContent = "Vandaag: " + todayTitle;
-            document.getElementById("rest-sub").textContent = "Je voortgang van deze week. Tik op een dag om die training te openen.";
             return;
         }
-        document.getElementById("rest-sub").textContent = "Herstel hoort bij het schema: je spieren groeien tussen de trainingen door.";
         for (var n = 1; n < 7; n++) {
             var next = SCHEDULE[(wd + n) % 7];
             if (!next) { continue; }
@@ -3705,7 +3681,7 @@
     }
     function renderOverview() {
         if (!overview) { return; }
-        renderBlocks(document.getElementById("voeding-blocks"), overview.voeding);
+        if (overview.voeding && overview.voeding.length) { renderBlocks(document.getElementById("voeding-blocks"), overview.voeding); }  // else keep the hint
         renderBlocks(document.getElementById("metingen-blocks"), overview.metingen);
         var wk = weekNumber(today());
         document.getElementById("note-week").textContent = wk ? "(week " + wk + ")" : "";
@@ -4098,7 +4074,7 @@
         // per exercise
         if (!pgDay) {
             var cur = document.querySelector('input[name="tab-group"]:checked');
-            pgDay = autoTab && dayViews[autoTab] ? autoTab : "tab1";
+            pgDay = SCHEDULE[new Date().getDay()] || "tab1";
             if (cur && dayViews[cur.id]) { pgDay = cur.id; }
         }
         var sw = document.getElementById("pg-days");

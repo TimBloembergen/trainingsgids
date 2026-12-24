@@ -73,8 +73,6 @@
         [data-theme="neon"] .theme-switch button[aria-pressed="true"] { background: #ffffff; color: #0b0b0e; }
 
         /* dashboard */
-        [data-theme="neon"] #rustdag .day-header { background: none; padding: 0; margin-bottom: 14px; }
-        [data-theme="neon"] #rustdag .day-header h2 { font-size: 1.45rem; }
         [data-theme="neon"] .dash-ring .rg-t { stroke: #32323c; }
         [data-theme="neon"] .dash-pill { background: var(--tint); color: #ffffff; font-weight: 500; }
         [data-theme="neon"] .dash-window { background: #402b37; color: #ffffff; }
