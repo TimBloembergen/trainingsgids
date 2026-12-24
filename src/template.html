@@ -1349,10 +1349,6 @@
 
     <!-- RUSTDAG (opened by the script on days without a training) -->
     <section id="rustdag" class="day-section">
-        <div class="day-header">
-            <h2 id="rest-title">Vandaag rustdag</h2>
-            <span id="rest-sub">Herstel hoort bij het schema: je spieren groeien tussen de trainingen door.</span>
-        </div>
         <div class="dash-sec">Training</div>
         <div class="dash-card dash-hero">
             <div>
@@ -1907,7 +1903,7 @@
     <section id="buik" class="day-section">
         <div class="day-header">
             <h2>Buikspierkwartier</h2>
-            <span>Focus: Buikspieren & Core · los van je vier trainingsdagen, doe het wanneer je wilt (bijv. na een training of op een rustdag)</span>
+            <span>Focus: Buikspieren & Core</span>
         </div>
 
         <!-- 1. Crunch met Dumbbell -->
@@ -2024,19 +2020,11 @@
 
     <!-- VOEDING (loaded privately from the Google Sheet) -->
     <section id="voeding" class="day-section">
-        <div class="day-header">
-            <h2>Voeding & overzicht</h2>
-            <span>Uit je Google Sheet, tabblad "Overzicht &amp; Voeding". Wijzig je iets in de sheet, dan zie je het hier na de volgende sync.</span>
-        </div>
         <div class="sheet-blocks" id="voeding-blocks"><p class="empty-note">Nog niet geladen. Stel bij <strong>Instellingen</strong> de koppeling met je Google Sheet in en tik op Sync.</p></div>
     </section>
 
     <!-- METINGEN -->
     <section id="metingen" class="day-section">
-        <div class="day-header">
-            <h2>Gewicht & metingen</h2>
-            <span>Weeg je 's ochtends nuchter. Je gewicht komt in de juiste dag en week van je sheet.</span>
-        </div>
         <div class="card-plain">
             <form id="weight-form" class="weight-form">
                 <label>Datum <input type="date" id="weight-date" required></label>
@@ -2057,10 +2045,6 @@
 
     <!-- VOORTGANG -->
     <section id="voortgang" class="day-section">
-        <div class="day-header">
-            <h2>Voortgang</h2>
-            <span>Je verloop over langere tijd: trainingen, gewicht, stappen en per oefening hoe zwaar. Tik op een grafiek voor de waarden.</span>
-        </div>
         <div class="pg-tiles" id="pg-tiles"></div>
         <div class="card-plain">
             <h3 class="mini-title">Trainingen per week <small>· stippellijn = doel van 4</small></h3>
@@ -2083,10 +2067,6 @@
 
     <!-- WANDELEN -->
     <section id="wandelen" class="day-section">
-        <div class="day-header">
-            <h2>Wandelen</h2>
-            <span>Kies een afstand en krijg willekeurige rondjes vanaf je startpunt. Daarna loodst de app je met GPS over de route.</span>
-        </div>
         <div class="card-plain wk-resume" id="wk-resume" hidden>
             <h3 class="mini-title">Je wandeling loopt nog</h3>
             <p class="settings-text" id="wk-resume-text"></p>
@@ -2162,10 +2142,6 @@
 
     <!-- INSTELLINGEN -->
     <section id="instellingen" class="day-section">
-        <div class="day-header">
-            <h2>Instellingen</h2>
-            <span>Je Google Sheet, weergave, Apple Gezondheid en wandelen.</span>
-        </div>
         <div class="card-plain">
             <h3 class="mini-title">Google Sheet</h3>
             <p class="sync-status" id="sync-status" aria-live="polite">Nog niet ingesteld.</p>
@@ -2475,17 +2451,12 @@
         });
         var rest = !SCHEDULE[wd];
         document.getElementById("title-week").textContent = rest ? "Rustdag" : "Deze week";
-        document.getElementById("rest-title").textContent = "Vandaag rustdag";
         if (!rest) {
             var todaySeg = document.querySelector('.day-switch label[for="' + tab + '"]');
             todaySeg.classList.add("is-today");
             todaySeg.querySelector(".ds-sub").textContent = "vandaag";
-            var todayTitle = document.querySelector(".topbar .t" + tab.slice(3)).textContent;
-            document.getElementById("rest-title").textContent = "Vandaag: " + todayTitle;
-            document.getElementById("rest-sub").textContent = "Je voortgang van deze week. Tik op een dag om die training te openen.";
             return;
         }
-        document.getElementById("rest-sub").textContent = "Herstel hoort bij het schema: je spieren groeien tussen de trainingen door.";
         for (var n = 1; n < 7; n++) {
             var next = SCHEDULE[(wd + n) % 7];
             if (!next) { continue; }
@@ -3705,7 +3676,7 @@
     }
     function renderOverview() {
         if (!overview) { return; }
-        renderBlocks(document.getElementById("voeding-blocks"), overview.voeding);
+        if (overview.voeding && overview.voeding.length) { renderBlocks(document.getElementById("voeding-blocks"), overview.voeding); }  // else keep the hint
         renderBlocks(document.getElementById("metingen-blocks"), overview.metingen);
         var wk = weekNumber(today());
         document.getElementById("note-week").textContent = wk ? "(week " + wk + ")" : "";
