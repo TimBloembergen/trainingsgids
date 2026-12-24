@@ -83,6 +83,7 @@ def main():
     html = html.replace("/*{{keyframes}}*/", "\n".join(css_all))
     html = html.replace("<!--{{figdefs}}-->", defs_svg())
     html = html.replace("/*{{walkjs}}*/", (ROOT / "src" / "walk.js").read_text().strip())
+    html = html.replace("/*{{neoncss}}*/", (ROOT / "src" / "neon.css").read_text().rstrip())
     html = html.replace("{{scriptversion}}", str(script_version()))
     version = hashlib.sha1(html.encode()).hexdigest()[:8]
     html = html.replace("{{version}}", version)
