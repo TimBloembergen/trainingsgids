@@ -45,7 +45,6 @@
         }
         /* bars: big plain title, floating menu */
         [data-theme="neon"] .topbar, [data-theme="neon"] .sheet-head, [data-theme="neon"] .wk-next { border-bottom: 1px solid var(--border); }
-        [data-theme="neon"] .topbar { min-height: 56px; }
         [data-theme="neon"] .topbar-title { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
         [data-theme="neon"] .topbar-brand { font-size: 0.72rem; }
 
