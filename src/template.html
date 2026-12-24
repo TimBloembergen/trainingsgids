@@ -2199,11 +2199,10 @@
             </label>
         </div>
         <div class="card-plain">
-            <h3 class="mini-title">Doelen</h3>
-            <p class="settings-text">Voor de ringen op de weekpagina.</p>
+            <h3 class="mini-title">Streefgewicht</h3>
+            <p class="settings-text">Voor de gewichtsring op de weekpagina.</p>
             <div class="goal-form">
-                <label>Stappen per dag<input id="goal-steps" type="text" inputmode="numeric" placeholder="10000"></label>
-                <label>Streefgewicht (kg)<input id="goal-kg" type="text" inputmode="decimal" placeholder="bijv. 78"></label>
+                <label>Gewicht (kg)<input id="goal-kg" type="text" inputmode="decimal" placeholder="bijv. 78"></label>
             </div>
             <p class="settings-text" id="goal-msg" aria-live="polite"></p>
         </div>
@@ -3035,11 +3034,10 @@
     });
 
     // ---------- dashboard (week page) ----------
-    var GOALS_KEY = "tg:goals";
-    function goals() {
-        var g = {};
-        try { g = JSON.parse(localStorage.getItem(GOALS_KEY)) || {}; } catch (e) { /* default */ }
-        return { steps: g.steps > 0 ? g.steps : 10000, kg: g.kg > 0 ? g.kg : 0 };
+    var GOALS_KEY = "tg:goals";  // { kg: target weight }
+    var STEP_GOAL = 10000;
+    function targetKg() {
+        try { return +(JSON.parse(localStorage.getItem(GOALS_KEY)) || {}).kg || 0; } catch (e) { return 0; }
     }
     var RING_ICONS = {
         heart: ["M12 20.3C6.6 16.4 3.4 13.2 3.4 9.3a4.6 4.6 0 0 1 8.6-2.3 4.6 4.6 0 0 1 8.6 2.3c0 3.9-3.2 7.1-8.6 11z", true],
@@ -3133,7 +3131,7 @@
         setText("abs-sub", "±15 minuten, wanneer het jou uitkomt");
         ring("ring-abs", week.map(function (d) { return abs[d] ? 1 : 0; }), "core");
         // steps come from the sheet (iPhone shortcut), so today's may not be there yet
-        var steps = overview && overview.steps || {}, goal = goals().steps, nf = function (x) { return Math.round(x).toLocaleString("nl-NL"); };
+        var steps = overview && overview.steps || {}, goal = STEP_GOAL, nf = function (x) { return Math.round(x).toLocaleString("nl-NL"); };
         var sd = Object.keys(steps).filter(function (d) { return d <= now; }).sort(), last = sd[sd.length - 1];
         if (last && last >= addDays(now, -6)) {
             setText("steps-main", nf(steps[last]) + " / " + nf(goal));
@@ -3154,7 +3152,7 @@
         setText("walk-sub", walks.length ? count(walks.length, "wandeling", "wandelingen") : "Maak een rondje vanaf je huis");
         ring("ring-walk", week.map(function (d) { return walks.some(function (w) { return w.date === d; }) ? 1 : 0; }), "walk");
         // weight: the way from the first weighing to the target
-        var wd2 = Object.keys(body.weights).filter(function (d) { return body.weights[d] !== null; }).sort(), target = goals().kg;
+        var wd2 = Object.keys(body.weights).filter(function (d) { return body.weights[d] !== null; }).sort(), target = targetKg();
         if (wd2.length) {
             var first = +body.weights[wd2[0]], cur = +body.weights[wd2[wd2.length - 1]], diff = cur - first;
             setText("weight-main", nl(cur) + " kg" + (target ? " / " + nl(target) + " kg" : ""));
@@ -3169,20 +3167,15 @@
         }
     }
     (function () {
-        var st = document.getElementById("goal-steps"), kg = document.getElementById("goal-kg"), g = {};
-        try { g = JSON.parse(localStorage.getItem(GOALS_KEY)) || {}; } catch (e) { /* none yet */ }
-        st.value = g.steps || "";
-        kg.value = g.kg ? String(g.kg).replace(".", ",") : "";
-        function store() {
-            var s = parseInt(st.value.replace(/[^0-9]/g, ""), 10), k = Math.round(parseFloat(kg.value.replace(",", ".")) * 10) / 10;
-            var badS = st.value.trim() && !(s >= 500 && s <= 100000), badK = kg.value.trim() && !(k >= 30 && k <= 300);
-            if (badS || badK) { setText("goal-msg", badS ? "Vul een aantal stappen in tussen 500 en 100.000." : "Vul een gewicht in tussen 30 en 300 kg."); return; }
-            try { localStorage.setItem(GOALS_KEY, JSON.stringify({ steps: s || 0, kg: k || 0 })); } catch (e) { /* ignore */ }
+        var kg = document.getElementById("goal-kg");
+        kg.value = targetKg() ? String(targetKg()).replace(".", ",") : "";
+        kg.addEventListener("change", function () {
+            var k = Math.round(parseFloat(kg.value.replace(",", ".")) * 10) / 10;
+            if (kg.value.trim() && !(k >= 30 && k <= 300)) { setText("goal-msg", "Vul een gewicht in tussen 30 en 300 kg."); return; }
+            try { localStorage.setItem(GOALS_KEY, JSON.stringify({ kg: k || 0 })); } catch (e) { /* ignore */ }
             setText("goal-msg", "✓ Opgeslagen");
             renderWeek();
-        }
-        st.addEventListener("change", store);
-        kg.addEventListener("change", store);
+        });
     })();
 
     // ---------- clear ----------
