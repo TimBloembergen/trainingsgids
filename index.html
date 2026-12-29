@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
-    <meta name="tg-build" content="e943feb3">
+    <meta name="tg-build" content="305d0de2">
     <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Trainingsgids">
@@ -2888,7 +2888,7 @@
             <p class="noscript-note">Om stappen om te rekenen naar afstand. Meet het zo: loop 10 gewone stappen en deel de afstand door 10. Gemiddeld is dat 70 à 80 cm, ongeveer 41% van je lengte. Gelopen stappen zijn een schatting: de GPS-afstand gedeeld door je staplengte.</p>
         </div>
         <div class="card-plain">
-            <p class="noscript-note">Versie e943feb3 · <a href="#" id="check-update">Controleer op updates</a></p>
+            <p class="noscript-note">Versie 305d0de2 · <a href="#" id="check-update">Controleer op updates</a></p>
             <noscript><p class="noscript-note">Het logboek, de sync en de rusttimer werken alleen met JavaScript (bijvoorbeeld in Safari, niet in de voorvertoning van de Bestanden-app).</p></noscript>
         </div>
     </section>
@@ -3549,6 +3549,14 @@
         saveSession();
         refreshTraining();
         window.scrollTo(0, 0);
+        // straight to the first exercise that is not finished yet today
+        var first = 0;
+        dayViews[tab].items.some(function (it, i) {
+            var open = doneSets(entryOn(it.box.dataset.ex, today())) < required(it.box);
+            if (open) { first = i; }
+            return open;
+        });
+        openSheet(tab, first);
     }
     function refreshTraining() {
         updateSheetEnd();
