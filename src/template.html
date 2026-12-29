@@ -2924,6 +2924,14 @@
         saveSession();
         refreshTraining();
         window.scrollTo(0, 0);
+        // straight to the first exercise that is not finished yet today
+        var first = 0;
+        dayViews[tab].items.some(function (it, i) {
+            var open = doneSets(entryOn(it.box.dataset.ex, today())) < required(it.box);
+            if (open) { first = i; }
+            return open;
+        });
+        openSheet(tab, first);
     }
     function refreshTraining() {
         updateSheetEnd();
