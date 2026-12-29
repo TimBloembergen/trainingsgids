@@ -9,10 +9,18 @@ Hoe alles technisch werkt staat in `README.md`; de oefenvideo's staan in `tools/
 
 - Antwoord in het Nederlands, kort en in gewone taal. Geef bij een keuze één advies.
 - Een vraag of losse opmerking is geen opdracht. Leg uit wat je zou doen en bouw pas na een duidelijke ja. Een gevraagde wijziging of gemelde fout mag je wel meteen uitwerken op een branch.
-- Werk op een branch en laat het resultaat zien met een schermafbeelding. Maak en merge een pull request pas na een ja.
+- Werk op een branch en laat het resultaat zien met een schermafbeelding.
 - Zeg pas dat iets "in de app staat" als het gemerged is en de Pages-publicatie gelukt is. Noem dan het versienummer (onderaan Instellingen; `tg-build` in `index.html`).
 - Zeg eerlijk wat niet getest is. Een echte iPhone kun je meestal niet testen.
 - Vermijd handwerk voor de gebruiker, zoals een nieuwe `Code.gs` installeren of een iPhone-opdracht aanpassen. Kan het niet anders, zeg dat dan vóór je begint.
+
+## Mergen: alleen met toestemming
+
+- Je mag zelf een pull request maken en mergen naar `main`, maar pas nadat de gebruiker daar duidelijk ja op heeft gezegd. Mergen zet de wijziging meteen live.
+- Vraag het als laatste zin van je bericht, bijvoorbeeld: "Zal ik er een pull request voor maken en die mergen?"
+- Een ja geldt alleen voor de wijziging die je net hebt laten zien. Komt er daarna iets bij, laat dat zien en vraag het opnieuw.
+- Geen antwoord, een andere vraag of een nieuwe opdracht is geen toestemming. Push nooit rechtstreeks naar `main`.
+- Controleer na het mergen of de Pages-publicatie gelukt is en meld dat.
 
 ## Ontwerp
 
